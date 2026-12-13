@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "name": "scope-review",
+  "unit": "sentence",
+  "checks": [
+    {
+      "action": "observe",
+      "id": "scope",
+      "label": "Unsupported generalization",
+      "threshold": 0.8,
+      "prompt": "Does the target extend an observed result to environments beyond those tested in the document? Exclude explicit limits and statements that other environments remain untested."
+    }
+  ]
+}

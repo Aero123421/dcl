@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "command": "eval",
+  "status": "completed",
+  "preset": "plain-language",
+  "cases_sha256": "8ddfb47bd3ff7598274fbda8ac43aeb8f4f059c6c9d2454c8927e1f41112e5e6",
+  "pairs": 4,
+  "labelled_targets_per_repeat": 8,
+  "repeats": 1,
+  "max_questions": 1024,
+  "max_requests": 256,
+  "min_f1": 0,
+  "min_pair": 0,
+  "questions": 24,
+  "requests": 0,
+  "body_bytes": 0,
+  "results": [
+    {
+      "provider": "local",
+      "model": "builtin",
+      "policy_sha256": "747a805f358db2c9f3402b6ee51e86291eff918d3a869fdeebd86618844b366b",
+      "model_digest": "1ba6358b7e24df148011daf181c4f434542ce6b2ae6eea9092108be9656e577d",
+      "score_kind": "heuristic",
+      "questions": 24,
+      "requests": 0,
+      "body_bytes": 0,
+      "metrics": {
+        "overall": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 4,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "pairs": 4,
+          "correct_pairs": 4,
+          "pair_accuracy": 1,
+          "flips": 0,
+          "flip_trials": 0,
+          "flip_rate": null
+        },
+        "by_rule": {
+          "ambiguous": {
+            "tp": 2,
+            "fp": 0,
+            "tn": 2,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "pairs": 2,
+            "correct_pairs": 2,
+            "pair_accuracy": 1,
+            "flips": 0,
+            "flip_trials": 0,
+            "flip_rate": null
+          },
+          "undefined": {
+            "tp": 2,
+            "fp": 0,
+            "tn": 2,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "pairs": 2,
+            "correct_pairs": 2,
+            "pair_accuracy": 1,
+            "flips": 0,
+            "flip_trials": 0,
+            "flip_rate": null
+          }
+        },
+        "by_language": {
+          "en": {
+            "tp": 2,
+            "fp": 0,
+            "tn": 2,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "pairs": 2,
+            "correct_pairs": 2,
+            "pair_accuracy": 1,
+            "flips": 0,
+            "flip_trials": 0,
+            "flip_rate": null
+          },
+          "ja": {
+            "tp": 2,
+            "fp": 0,
+            "tn": 2,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "pairs": 2,
+            "correct_pairs": 2,
+            "pair_accuracy": 1,
+            "flips": 0,
+            "flip_trials": 0,
+            "flip_rate": null
+          }
+        },
+        "by_rule_language": {
+          "ambiguous": {
+            "en": {
+              "tp": 1,
+              "fp": 0,
+              "tn": 1,
+              "fn": 0,
+              "precision": 1,
+              "recall": 1,
+              "f1": 1,
+              "pairs": 1,
+              "correct_pairs": 1,
+              "pair_accuracy": 1,
+              "flips": 0,
+              "flip_trials": 0,
+              "flip_rate": null
+            },
+            "ja": {
+              "tp": 1,
+              "fp": 0,
+              "tn": 1,
+              "fn": 0,
+              "precision": 1,
+              "recall": 1,
+              "f1": 1,
+              "pairs": 1,
+              "correct_pairs": 1,
+              "pair_accuracy": 1,
+              "flips": 0,
+              "flip_trials": 0,
+              "flip_rate": null
+            }
+          },
+          "undefined": {
+            "en": {
+              "tp": 1,
+              "fp": 0,
+              "tn": 1,
+              "fn": 0,
+              "precision": 1,
+              "recall": 1,
+              "f1": 1,
+              "pairs": 1,
+              "correct_pairs": 1,
+              "pair_accuracy": 1,
+              "flips": 0,
+              "flip_trials": 0,
+              "flip_rate": null
+            },
+            "ja": {
+              "tp": 1,
+              "fp": 0,
+              "tn": 1,
+              "fn": 0,
+              "precision": 1,
+              "recall": 1,
+              "f1": 1,
+              "pairs": 1,
+              "correct_pairs": 1,
+              "pair_accuracy": 1,
+              "flips": 0,
+              "flip_trials": 0,
+              "flip_rate": null
+            }
+          }
+        }
+      },
+      "timing": {
+        "total_ms": 2.987916,
+        "median_draft_ms": 0.360158,
+        "p95_draft_ms": 0.58016
+      },
+      "usage": {
+        "known": false,
+        "input_tokens": null,
+        "output_tokens": null,
+        "model": "builtin"
+      },
+      "targets": [
+        {
+          "id": "ambiguous-en",
+          "unit_id": "S2",
+          "start_byte": 35,
+          "end_byte": 58,
+          "rule": "ambiguous",
+          "lang": "en",
+          "repeat": 1,
+          "expected": true,
+          "flagged": true,
+          "probability": 0.8,
+          "threshold": 0.75
+        },
+        {
+          "id": "ambiguous-en",
+          "unit_id": "S2",
+          "start_byte": 35,
+          "end_byte": 68,
+          "rule": "ambiguous",
+          "lang": "en",
+          "repeat": 1,
+          "expected": false,
+          "flagged": false,
+          "probability": 0,
+          "threshold": 0.75
+        },
+        {
+          "id": "ambiguous-ja",
+          "unit_id": "S2",
+          "start_byte": 52,
+          "end_byte": 91,
+          "rule": "ambiguous",
+          "lang": "ja",
+          "repeat": 1,
+          "expected": true,
+          "flagged": true,
+          "probability": 0.8,
+          "threshold": 0.75
+        },
+        {
+          "id": "ambiguous-ja",
+          "unit_id": "S2",
+          "start_byte": 52,
+          "end_byte": 94,
+          "rule": "ambiguous",
+          "lang": "ja",
+          "repeat": 1,
+          "expected": false,
+          "flagged": false,
+          "probability": 0,
+          "threshold": 0.75
+        },
+        {
+          "id": "undefined-en",
+          "unit_id": "S1",
+          "start_byte": 0,
+          "end_byte": 17,
+          "rule": "undefined",
+          "lang": "en",
+          "repeat": 1,
+          "expected": true,
+          "flagged": true,
+          "probability": 0.9,
+          "threshold": 0.85
+        },
+        {
+          "id": "undefined-en",
+          "unit_id": "S1",
+          "start_byte": 0,
+          "end_byte": 87,
+          "rule": "undefined",
+          "lang": "en",
+          "repeat": 1,
+          "expected": false,
+          "flagged": false,
+          "probability": 0,
+          "threshold": 0.85
+        },
+        {
+          "id": "undefined-ja",
+          "unit_id": "S1",
+          "start_byte": 0,
+          "end_byte": 27,
+          "rule": "undefined",
+          "lang": "ja",
+          "repeat": 1,
+          "expected": true,
+          "flagged": true,
+          "probability": 0.9,
+          "threshold": 0.85
+        },
+        {
+          "id": "undefined-ja",
+          "unit_id": "S1",
+          "start_byte": 0,
+          "end_byte": 87,
+          "rule": "undefined",
+          "lang": "ja",
+          "repeat": 1,
+          "expected": false,
+          "flagged": false,
+          "probability": 0,
+          "threshold": 0.85
+        }
+      ],
+      "meets_thresholds": true
+    }
+  ]
+}

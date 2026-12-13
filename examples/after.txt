@@ -1,0 +1,3 @@
+I tested the patch on one configuration.
+The test passed in all three runs.
+I haven't tested other configurations.

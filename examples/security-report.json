@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "name": "security-report",
+  "unit": "sentence",
+  "checks": [
+    {
+      "id": "scope",
+      "label": "Scope",
+      "threshold": 0.8,
+      "prompt": "Does the target claim a result for a broader set of configurations, versions or users than this report supports? A stated limit or explicitly untested case is not a claim of success."
+    },
+    {
+      "id": "filler",
+      "label": "Filler",
+      "threshold": 0.8,
+      "prompt": "Does the target have a removable introductory phrase that adds no fact, condition, attribution or uncertainty? Keep useful qualifications."
+    },
+    {
+      "id": "repeat",
+      "label": "Repetition",
+      "threshold": 0.8,
+      "prompt": "Does the target restate an earlier observation without adding a distinct condition, measurement or limitation? Do not penalize the first occurrence."
+    }
+  ]
+}

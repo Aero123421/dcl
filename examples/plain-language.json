@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "plain-language",
+  "unit": "sentence",
+  "checks": [
+    {
+      "id": "ambiguous",
+      "label": "Unclear reference",
+      "threshold": 0.75,
+      "prompt": "Does the target contain a pronoun with two or more plausible referents in the supplied text?"
+    },
+    {
+      "id": "undefined",
+      "label": "Undefined term",
+      "threshold": 0.85,
+      "prompt": "Does the target introduce a specialist term without an explanation for a general reader? Ignore names."
+    }
+  ]
+}

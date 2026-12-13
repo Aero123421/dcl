@@ -1,0 +1,30 @@
+[
+  {
+    "id": "ambiguous-en",
+    "lang": "en",
+    "rule": "ambiguous",
+    "flag": ["The recorder connects to a laptop.", "It needs a new battery."],
+    "allow": ["The recorder connects to a laptop.", "The recorder needs a new battery."]
+  },
+  {
+    "id": "ambiguous-ja",
+    "lang": "ja",
+    "rule": "ambiguous",
+    "flag": ["手元には白い箱と青い箱があります。", "それを棚に戻してください。"],
+    "allow": ["手元には白い箱と青い箱があります。", "青い箱を棚に戻してください。"]
+  },
+  {
+    "id": "undefined-en",
+    "lang": "en",
+    "rule": "undefined",
+    "flag": ["Enable dithering."],
+    "allow": ["Enable dithering to simulate extra colors by mixing small dots of the available colors."]
+  },
+  {
+    "id": "undefined-ja",
+    "lang": "ja",
+    "rule": "undefined",
+    "flag": ["量子化を使います。"],
+    "allow": ["連続した値をいくつかの段階に丸める処理を量子化と呼びます。"]
+  }
+]

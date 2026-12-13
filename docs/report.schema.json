@@ -1,0 +1,627 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "else": {
+    "properties": {
+      "status": {
+        "enum": [
+          "pass",
+          "revise",
+          "incomplete"
+        ],
+        "type": "string"
+      },
+      "units": {
+        "items": {
+          "properties": {
+            "results": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "observe",
+                      "warn",
+                      "block"
+                    ],
+                    "type": "string"
+                  },
+                  "flag": {
+                    "type": "boolean"
+                  },
+                  "hint": {
+                    "type": "string"
+                  },
+                  "input_sha256": {
+                    "pattern": "^[a-f0-9]{64}$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "rule",
+                      "support",
+                      "coverage"
+                    ],
+                    "type": "string"
+                  },
+                  "match": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "column": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "end_byte": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "end_column": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "end_line": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "line": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "start_byte": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "start_byte",
+                      "end_byte",
+                      "line",
+                      "column",
+                      "end_line",
+                      "end_column"
+                    ],
+                    "type": "object"
+                  },
+                  "percent": {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "probability": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "reused": {
+                    "type": "boolean"
+                  },
+                  "rule": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "clear",
+                      "flagged",
+                      "covered",
+                      "missing_or_partial",
+                      "no_conflict",
+                      "contradicted",
+                      "no_gap",
+                      "insufficient",
+                      "uncertain"
+                    ],
+                    "type": "string"
+                  },
+                  "threshold": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 1,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "rule",
+                  "action",
+                  "kind",
+                  "threshold",
+                  "probability",
+                  "flag",
+                  "status"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "flagged_units"
+    ]
+  },
+  "if": {
+    "properties": {
+      "mode": {
+        "const": "dry-run"
+      }
+    }
+  },
+  "properties": {
+    "by_rule": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "observe",
+              "warn",
+              "block"
+            ],
+            "type": "string"
+          },
+          "evaluated": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "flagged": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "flagged_percent": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "max_probability": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "mean_probability": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "evaluated",
+          "flagged",
+          "max_probability",
+          "mean_probability",
+          "action"
+        ],
+        "type": "object"
+      },
+      "type": "object"
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "duration_ms": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "evidence_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "flagged_units": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "gate": {
+      "type": "boolean"
+    },
+    "mode": {
+      "enum": [
+        "dry-run",
+        "local",
+        "cloud",
+        "demo"
+      ],
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "model_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "plan": {
+      "additionalProperties": false,
+      "properties": {
+        "body_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "checks": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "contexts": {
+          "items": {
+            "enum": [
+              "self",
+              "previous",
+              "paragraph",
+              "document",
+              "evidence"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "destination": {
+          "type": "string"
+        },
+        "evidence_facts": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "full_questions": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "local_batches": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_questions": {
+          "maximum": 1024,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_requests": {
+          "maximum": 32,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "shares_raw_document": {
+          "type": "boolean"
+        },
+        "targets": {
+          "items": {
+            "enum": [
+              "range",
+              "sentence",
+              "clause",
+              "line",
+              "paragraph",
+              "document"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "body_bytes",
+        "max_questions",
+        "max_requests",
+        "full_questions",
+        "contexts",
+        "checks",
+        "evidence_facts"
+      ],
+      "type": "object"
+    },
+    "policy_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "preset": {
+      "type": "string"
+    },
+    "provider": {
+      "enum": [
+        "local",
+        "ollama",
+        "openai",
+        "google",
+        "jev",
+        "fixture"
+      ],
+      "type": "string"
+    },
+    "questions": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "requests": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "reused": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 2,
+      "type": "integer"
+    },
+    "score_kind": {
+      "enum": [
+        "fixture",
+        "heuristic",
+        "p_yes"
+      ],
+      "type": "string"
+    },
+    "source_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "pass",
+        "revise",
+        "incomplete"
+      ],
+      "type": "string"
+    },
+    "unit": {
+      "enum": [
+        "range",
+        "sentence",
+        "clause",
+        "line",
+        "paragraph",
+        "document"
+      ],
+      "type": "string"
+    },
+    "unit_count": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "units": {
+      "items": {
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "anchor": {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              "column": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "end_byte": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "end_column": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "end_line": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "id": {
+                "type": "string"
+              },
+              "line": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "results": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "start_byte": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "support": {
+                "enum": [
+                  "supported",
+                  "insufficient",
+                  "contradicted",
+                  "not_applicable"
+                ],
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "unit": {
+                "enum": [
+                  "range",
+                  "sentence",
+                  "clause",
+                  "line",
+                  "paragraph",
+                  "document"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "unit",
+              "anchor",
+              "start_byte",
+              "end_byte",
+              "line",
+              "column",
+              "end_line",
+              "end_column"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "anchor": {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              "draft_span": {
+                "type": "null"
+              },
+              "fact_id": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "reference_line": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "results": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "unit": {
+                "const": "fact"
+              }
+            },
+            "required": [
+              "id",
+              "unit",
+              "anchor",
+              "fact_id",
+              "draft_span"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "usage": {
+      "additionalProperties": false,
+      "properties": {
+        "input_tokens": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "known": {
+          "type": "boolean"
+        },
+        "model": {
+          "type": "string"
+        },
+        "output_tokens": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "input_tokens",
+        "output_tokens",
+        "known"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "mode",
+    "status",
+    "provider",
+    "model",
+    "complete",
+    "usage",
+    "duration_ms",
+    "policy_sha256",
+    "source_sha256",
+    "preset",
+    "unit",
+    "unit_count",
+    "questions",
+    "requests",
+    "units"
+  ],
+  "then": {
+    "not": {
+      "required": [
+        "flagged_units"
+      ]
+    },
+    "properties": {
+      "complete": {
+        "const": false
+      },
+      "status": {
+        "const": "planned"
+      },
+      "units": {
+        "items": {
+          "properties": {
+            "results": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "observe",
+                      "warn",
+                      "block"
+                    ],
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "rule",
+                      "support",
+                      "coverage"
+                    ],
+                    "type": "string"
+                  },
+                  "reused": {
+                    "type": "boolean"
+                  },
+                  "rule": {
+                    "type": "string"
+                  },
+                  "threshold": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 1,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "rule",
+                  "action",
+                  "kind",
+                  "threshold",
+                  "reused"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "type": "array"
+      }
+    }
+  },
+  "title": "dcl report",
+  "type": "object"
+}

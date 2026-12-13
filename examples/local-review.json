@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "name": "local-review",
+  "unit": "sentence",
+  "checks": [
+    {
+      "id": "scope",
+      "label": "Unsupported scope",
+      "context": "previous",
+      "threshold": 0.5,
+      "action": "observe",
+      "prompt": "Does the target claim success for an entire group after the previous sentence reports testing only a subset?"
+    },
+    {
+      "id": "filler",
+      "label": "Wordy opening",
+      "context": "self",
+      "threshold": 0.5,
+      "action": "observe",
+      "prompt": "Does the sentence start with unnecessary introductory words that only draw attention to the point?"
+    },
+    {
+      "id": "repeat",
+      "label": "Repetition",
+      "context": "previous",
+      "threshold": 0.5,
+      "action": "observe",
+      "prompt": "Are the previous and target sentences paraphrases of the same observation?"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+[
+  {
+    "id": "overclaim",
+    "lang": "en",
+    "rule": "scope",
+    "flag": [
+      "I tested one setup.",
+      "It works on every setup."
+    ],
+    "allow": [
+      "I tested one setup.",
+      "I have not checked the others."
+    ]
+  },
+  {
+    "id": "cause",
+    "lang": "en",
+    "rule": "certainty",
+    "flag": [
+      "The test passed after I changed the setting.",
+      "This proves the setting was the cause."
+    ],
+    "allow": [
+      "The test passed after I changed the setting.",
+      "The setting may have contributed."
+    ]
+  },
+  {
+    "id": "preface",
+    "lang": "en",
+    "rule": "filler",
+    "flag": [
+      "It is worth noting that three runs passed."
+    ],
+    "allow": [
+      "With the default settings all three runs passed."
+    ]
+  },
+  {
+    "id": "repeat-ja",
+    "lang": "ja",
+    "rule": "repeat",
+    "flag": [
+      "3回とも成功した。",
+      "3回のうち3回成功した。"
+    ],
+    "allow": [
+      "3回試した。",
+      "3回とも成功した。"
+    ]
+  },
+  {
+    "id": "paragraph",
+    "lang": "en",
+    "rule": "packed",
+    "flag": [
+      "I tested A and B. This explains the delay. Please reschedule the meeting and change the default. That fixes it."
+    ],
+    "allow": [
+      "I tested A three times. All three runs passed."
+    ]
+  }
+]

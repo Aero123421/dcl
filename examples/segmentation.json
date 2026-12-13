@@ -1,0 +1,14 @@
+[
+ {"key":"joined","text":"I tested the patch on one setup. All three runs passed.","want_prose_units":2},
+ {"key":"wrapped","text":"I tested the patch on one\nsetup. All three runs passed.","want_prose_units":2},
+ {"key":"single-letter","text":"I tested configuration A. I did not test B.","want_prose_units":2},
+ {"key":"list","text":"1. Save changes.\n2. Close the dialog.","want_prose_units":2},
+ {"key":"markdown","text":"# Result\n\n> User report.\n\nThe test passed.\n\n```text\nOK\n```\n","want_prose_units":1},
+ {"key":"version","text":"Version 4.1 failed. Version 4.2 passed.","want_prose_units":2},
+ {"key":"quotation-ja","text":"テストは通った。「他の環境では未確認です」と担当者は述べた。","want_prose_units":2},
+ {"key":"ja","text":"3回中2回成功した。残りの1回は失敗した。","want_prose_units":2},
+ {"key":"crlf","text":"The run failed.\r\nThe retry passed.\r\n","want_prose_units":2},
+ {"key":"decimals","text":"The average was 1.5 seconds. The maximum was 3 seconds.","want_prose_units":2},
+ {"key":"abbr","text":"We asked Dr. Smith. The release is ready.","want_prose_units":2},
+ {"key":"japanese-wrapped","text":"この結果は今回の設定でのみ\n確認した。","want_prose_units":1}
+]

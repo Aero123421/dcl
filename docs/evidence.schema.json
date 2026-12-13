@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Use distinct fact IDs. The CLI also verifies file size and UTF-8 byte lengths.",
+  "properties": {
+    "facts": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+            "type": "string"
+          },
+          "line": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "text": {
+            "maxLength": 2048,
+            "pattern": "\\S",
+            "type": "string",
+            "x-maxUtf8Bytes": 2048
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "maxItems": 64,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true,
+      "x-uniqueBy": "id"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "version",
+    "facts"
+  ],
+  "title": "dcl evidence",
+  "type": "object",
+  "x-maxUtf8Bytes": 12288
+}

@@ -1,0 +1,6 @@
+I tested configuration A.
+The result is guaranteed for every configuration.
+The job stopped immediately after the update.
+The timing alone proves the update caused the failure.
+All three retries succeeded.
+In other words, each of the three retries succeeded.

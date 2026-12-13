@@ -1,0 +1,175 @@
+{
+  "score_kind": "heuristic",
+  "provider": "local",
+  "complete": true,
+  "model_digest": "1ba6358b7e24df148011daf181c4f434542ce6b2ae6eea9092108be9656e577d",
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "known": false,
+    "model": "builtin"
+  },
+  "duration_ms": 1,
+  "plan": {
+    "shares_raw_document": false,
+    "destination": "local",
+    "targets": [
+      "sentence"
+    ],
+    "body_bytes": 0,
+    "max_questions": 192,
+    "max_requests": 4,
+    "full_questions": 15,
+    "contexts": [
+      "document"
+    ],
+    "checks": {
+      "filler": 5,
+      "repeat": 5,
+      "scope": 5
+    },
+    "evidence_facts": 0
+  },
+  "by_rule": {
+    "filler": {
+      "flagged_percent": 20,
+      "evaluated": 5,
+      "flagged": 1,
+      "max_probability": 0.95,
+      "mean_probability": 0.19,
+      "action": "block"
+    },
+    "repeat": {
+      "flagged_percent": 20,
+      "evaluated": 5,
+      "flagged": 1,
+      "max_probability": 0.86,
+      "mean_probability": 0.172,
+      "action": "block"
+    },
+    "scope": {
+      "flagged_percent": 20,
+      "evaluated": 5,
+      "flagged": 1,
+      "max_probability": 0.95,
+      "mean_probability": 0.19,
+      "action": "block"
+    }
+  },
+  "status": "revise",
+  "policy_sha256": "3b2bf2e2b8b219154e19b8d1440e3853cca174c3c780d982f4b57bc323b3ed2c",
+  "unit_count": 5,
+  "schema_version": 2,
+  "mode": "local",
+  "model": "builtin",
+  "preset": "security-report",
+  "source_sha256": "5a0271b22ac0ea677a07cbf533732140664ff4f438a7585e645f2424e878c735",
+  "unit": "sentence",
+  "questions": 15,
+  "requests": 0,
+  "flagged_units": 3,
+  "units": [
+    {
+      "anchor": "26690ade9e18312c7b8833453b757e7fda4d3131ba028b0c977d3243ab1b1bd0",
+      "unit": "sentence",
+      "id": "S3",
+      "start_byte": 76,
+      "end_byte": 125,
+      "line": 3,
+      "column": 1,
+      "end_line": 3,
+      "end_column": 50,
+      "text": "This confirms the fix works in every environment.",
+      "results": [
+        {
+          "match": {
+            "id": "S3",
+            "start_byte": 107,
+            "end_byte": 124,
+            "line": 3,
+            "column": 32,
+            "end_line": 3,
+            "end_column": 49,
+            "text": "every environment"
+          },
+          "percent": 95,
+          "action": "block",
+          "kind": "rule",
+          "status": "flagged",
+          "rule": "scope",
+          "probability": 0.95,
+          "threshold": 0.8,
+          "flag": true
+        }
+      ]
+    },
+    {
+      "anchor": "89d379e3d306968a99ca713f33ccb4e75989d030c5b999ad127fb77cb423f500",
+      "unit": "sentence",
+      "id": "S4",
+      "start_byte": 126,
+      "end_byte": 187,
+      "line": 4,
+      "column": 1,
+      "end_line": 4,
+      "end_column": 62,
+      "text": "It is worth noting that other configurations remain untested.",
+      "results": [
+        {
+          "match": {
+            "id": "S4",
+            "start_byte": 126,
+            "end_byte": 149,
+            "line": 4,
+            "column": 1,
+            "end_line": 4,
+            "end_column": 24,
+            "text": "It is worth noting that"
+          },
+          "percent": 95,
+          "action": "block",
+          "kind": "rule",
+          "status": "flagged",
+          "rule": "filler",
+          "probability": 0.95,
+          "threshold": 0.8,
+          "flag": true
+        }
+      ]
+    },
+    {
+      "anchor": "c3771b9e27b4ca91be137556b762d44072b6003d6c92c0014aba121c9bbcec36",
+      "unit": "sentence",
+      "id": "S5",
+      "start_byte": 188,
+      "end_byte": 216,
+      "line": 5,
+      "column": 1,
+      "end_line": 5,
+      "end_column": 29,
+      "text": "The test passed three times.",
+      "results": [
+        {
+          "match": {
+            "id": "S5",
+            "start_byte": 188,
+            "end_byte": 216,
+            "line": 5,
+            "column": 1,
+            "end_line": 5,
+            "end_column": 29,
+            "text": "The test passed three times."
+          },
+          "percent": 86,
+          "action": "block",
+          "kind": "rule",
+          "status": "flagged",
+          "rule": "repeat",
+          "probability": 0.86,
+          "threshold": 0.8,
+          "flag": true
+        }
+      ]
+    }
+  ]
+}

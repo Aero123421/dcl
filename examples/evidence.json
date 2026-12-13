@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "facts": [
+    {"id":"tested-scope","text":"One configuration was tested.","line":1},
+    {"id":"success-rate","text":"All three test runs on that configuration passed.","line":2},
+    {"id":"untested","text":"The other configurations were not tested.","line":3}
+  ]
+}

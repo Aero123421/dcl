@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "name": "report-review",
+  "unit": "sentence",
+  "checks": [
+    {
+      "id": "scope",
+      "label": "Unsupported scope",
+      "action": "block",
+      "threshold": 0.8,
+      "prompt": "Does this target present a result as applying to more versions, users or environments than the document says were checked? Exclude explicit limits, questions and hypotheses.",
+      "hint": "Match the claim to the stated test scope. Preserve any untested conditions."
+    },
+    {
+      "id": "certainty",
+      "label": "Unsupported certainty",
+      "action": "warn",
+      "threshold": 0.85,
+      "prompt": "Does the target present a cause as proven when the report gives only a temporal association or a tentative explanation? Allow hypotheses explicitly marked as such.",
+      "hint": "Separate the observation from the proposed explanation."
+    },
+    {
+      "id": "filler",
+      "label": "Removable introduction",
+      "unit": "clause",
+      "action": "warn",
+      "threshold": 0.8,
+      "prompt": "Does the target contain a removable stock introductory phrase that adds no attribution, contrast, condition, uncertainty or new fact?",
+      "hint": "Remove the lead-in only if the attribution and meaning survive."
+    },
+    {
+      "id": "repeat",
+      "label": "Repeated observation",
+      "action": "warn",
+      "threshold": 0.85,
+      "prompt": "Does the target repeat an earlier point without adding a condition, measurement, source, exception, or answer to a question? Exclude a concise summary.",
+      "hint": "Keep one occurrence and preserve any new details."
+    },
+    {
+      "id": "packed",
+      "label": "Crowded paragraph",
+      "unit": "paragraph",
+      "action": "observe",
+      "threshold": 0.85,
+      "prompt": "Does this paragraph mix unrelated requests or conclusions in a way that obscures which observation supports which claim?"
+    }
+  ]
+}

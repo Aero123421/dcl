@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "provider": {
+          "const": "local"
+        }
+      }
+    },
+    {
+      "properties": {
+        "model": {
+          "enum": [
+            "nimble",
+            "clef",
+            "clef-flash",
+            "tev1"
+          ],
+          "type": "string"
+        },
+        "provider": {
+          "const": "ollama"
+        }
+      }
+    },
+    {
+      "not": {
+        "required": [
+          "model_digest"
+        ]
+      },
+      "properties": {
+        "model": {
+          "const": "gpt-6-luna"
+        },
+        "provider": {
+          "const": "openai"
+        }
+      }
+    },
+    {
+      "not": {
+        "required": [
+          "model_digest"
+        ]
+      },
+      "properties": {
+        "model": {
+          "const": "gemini-decision-1"
+        },
+        "provider": {
+          "const": "google"
+        }
+      }
+    },
+    {
+      "not": {
+        "required": [
+          "model_digest"
+        ]
+      },
+      "properties": {
+        "model": {
+          "pattern": "^jev-[a-z0-9][a-z0-9._-]{0,58}$"
+        },
+        "provider": {
+          "const": "jev"
+        }
+      }
+    }
+  ],
+  "properties": {
+    "engine": {
+      "const": "dcl/1.0"
+    },
+    "evidence_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "format": {
+      "enum": [
+        "auto",
+        "plain",
+        "markdown"
+      ],
+      "type": "string"
+    },
+    "max_questions": {
+      "maximum": 1024,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "max_requests": {
+      "maximum": 32,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "model": {
+      "type": "string"
+    },
+    "model_digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "numbers_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "preset": {
+      "additionalProperties": false,
+      "description": "Use dcl preset validate - for byte limits, unique rule IDs and duplicate JSON keys. A yes answer means flag the target.",
+      "properties": {
+        "checks": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "default": "block",
+                "enum": [
+                  "observe",
+                  "warn",
+                  "block"
+                ],
+                "type": "string"
+              },
+              "context": {
+                "default": "document",
+                "enum": [
+                  "self",
+                  "previous",
+                  "paragraph",
+                  "document",
+                  "evidence"
+                ],
+                "type": "string"
+              },
+              "hint": {
+                "description": "Nonblank text up to 512 UTF-8 bytes.",
+                "maxLength": 512,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string",
+                "x-maxUtf8Bytes": 512
+              },
+              "id": {
+                "maxLength": 40,
+                "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+                "type": "string"
+              },
+              "label": {
+                "description": "Nonblank text up to 72 UTF-8 bytes.",
+                "maxLength": 72,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string",
+                "x-maxUtf8Bytes": 72
+              },
+              "prompt": {
+                "description": "Nonblank text up to 1600 UTF-8 bytes.",
+                "maxLength": 1600,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string",
+                "x-maxUtf8Bytes": 1600
+              },
+              "threshold": {
+                "description": "Flag when the estimated probability is at least this number.",
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "type": "number"
+              },
+              "unit": {
+                "enum": [
+                  "sentence",
+                  "clause",
+                  "line",
+                  "paragraph",
+                  "document"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "threshold",
+              "prompt"
+            ],
+            "type": "object"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true,
+          "x-uniqueBy": "id"
+        },
+        "name": {
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+          "type": "string"
+        },
+        "unit": {
+          "enum": [
+            "sentence",
+            "clause",
+            "line",
+            "paragraph",
+            "document"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "name",
+        "unit",
+        "checks"
+      ],
+      "title": "dcl preset v1",
+      "type": "object",
+      "x-maxUtf8Bytes": 49152
+    },
+    "protected_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "provider": {
+      "enum": [
+        "local",
+        "ollama",
+        "openai",
+        "google",
+        "jev"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "engine",
+    "provider",
+    "model",
+    "max_requests",
+    "max_questions",
+    "preset"
+  ],
+  "title": "dcl policy",
+  "type": "object",
+  "x-maxUtf8Bytes": 65536
+}

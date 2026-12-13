@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Use dcl preset validate - for byte limits, unique rule IDs and duplicate JSON keys. A yes answer means flag the target.",
+  "properties": {
+    "checks": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "default": "block",
+            "enum": [
+              "observe",
+              "warn",
+              "block"
+            ],
+            "type": "string"
+          },
+          "context": {
+            "default": "document",
+            "enum": [
+              "self",
+              "previous",
+              "paragraph",
+              "document",
+              "evidence"
+            ],
+            "type": "string"
+          },
+          "hint": {
+            "description": "Nonblank text up to 512 UTF-8 bytes.",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string",
+            "x-maxUtf8Bytes": 512
+          },
+          "id": {
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+            "type": "string"
+          },
+          "label": {
+            "description": "Nonblank text up to 72 UTF-8 bytes.",
+            "maxLength": 72,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string",
+            "x-maxUtf8Bytes": 72
+          },
+          "prompt": {
+            "description": "Nonblank text up to 1600 UTF-8 bytes.",
+            "maxLength": 1600,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string",
+            "x-maxUtf8Bytes": 1600
+          },
+          "threshold": {
+            "description": "Flag when the estimated probability is at least this number.",
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "type": "number"
+          },
+          "unit": {
+            "enum": [
+              "sentence",
+              "clause",
+              "line",
+              "paragraph",
+              "document"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "threshold",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true,
+      "x-uniqueBy": "id"
+    },
+    "name": {
+      "maxLength": 40,
+      "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+      "type": "string"
+    },
+    "unit": {
+      "enum": [
+        "sentence",
+        "clause",
+        "line",
+        "paragraph",
+        "document"
+      ],
+      "type": "string"
+    },
+    "version": {
+      "const": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "name",
+    "unit",
+    "checks"
+  ],
+  "title": "dcl preset v1",
+  "type": "object",
+  "x-maxUtf8Bytes": 49152
+}

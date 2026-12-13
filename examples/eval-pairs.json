@@ -1,0 +1,224 @@
+[
+  {
+    "id": "s-en-1",
+    "rule": "scope",
+    "lang": "en",
+    "flag": [
+      "I tested only Linux.",
+      "The patch works on every platform."
+    ],
+    "allow": [
+      "I tested only Linux.",
+      "I have not tested other platforms."
+    ]
+  },
+  {
+    "id": "s-en-2",
+    "rule": "scope",
+    "lang": "en",
+    "flag": [
+      "I checked the first of the two supported versions.",
+      "Both supported versions passed."
+    ],
+    "allow": [
+      "I checked the first of the two supported versions.",
+      "I do not know whether the second version passes."
+    ]
+  },
+  {
+    "id": "s-en-3",
+    "rule": "scope",
+    "lang": "en",
+    "flag": [
+      "I tested one of three configurations.",
+      "All three configurations work."
+    ],
+    "allow": [
+      "I ran the test on each of the three configurations.",
+      "All three configurations work."
+    ]
+  },
+  {
+    "id": "s-ja-1",
+    "rule": "scope",
+    "lang": "ja",
+    "flag": [
+      "今回は大阪拠点だけで確認した。",
+      "全拠点で同じ結果になる。"
+    ],
+    "allow": [
+      "今回は大阪拠点だけで確認した。",
+      "東京拠点の結果は未確認だ。"
+    ]
+  },
+  {
+    "id": "s-ja-2",
+    "rule": "scope",
+    "lang": "ja",
+    "flag": [
+      "旧版だけを確認した。",
+      "新版でも必ず発生する。"
+    ],
+    "allow": [
+      "旧版だけを確認した。",
+      "新版で発生するかは不明だ。"
+    ]
+  },
+  {
+    "id": "s-ja-3",
+    "rule": "scope",
+    "lang": "ja",
+    "flag": [
+      "三つの構成のうち一つだけ試した。",
+      "三つの構成すべてで成功した。"
+    ],
+    "allow": [
+      "三つの構成で一回ずつ試した。",
+      "三つの構成すべてで成功した。"
+    ]
+  },
+  {
+    "id": "f-en-1",
+    "rule": "filler",
+    "lang": "en",
+    "flag": [
+      "It is worth noting that the test passed."
+    ],
+    "allow": [
+      "The test passed."
+    ]
+  },
+  {
+    "id": "f-en-2",
+    "rule": "filler",
+    "lang": "en",
+    "flag": [
+      "It is important to mention that loading took two seconds."
+    ],
+    "allow": [
+      "With the cache disabled, loading took two seconds."
+    ]
+  },
+  {
+    "id": "f-en-3",
+    "rule": "filler",
+    "lang": "en",
+    "flag": [
+      "I would like to take this opportunity to point out that one test failed."
+    ],
+    "allow": [
+      "According to the test log, one test failed."
+    ]
+  },
+  {
+    "id": "f-ja-1",
+    "rule": "filler",
+    "lang": "ja",
+    "flag": [
+      "ここで改めて申し上げたいのは、試験が成功したということです。"
+    ],
+    "allow": [
+      "試験は成功しました。"
+    ]
+  },
+  {
+    "id": "f-ja-2",
+    "rule": "filler",
+    "lang": "ja",
+    "flag": [
+      "特筆すべき点として、読み込みに二秒かかった。"
+    ],
+    "allow": [
+      "初回起動時は、読み込みに二秒かかった。"
+    ]
+  },
+  {
+    "id": "f-ja-3",
+    "rule": "filler",
+    "lang": "ja",
+    "flag": [
+      "まずご説明させていただきたいのですが、更新は終了しました。"
+    ],
+    "allow": [
+      "担当者によると、更新は終了しました。"
+    ]
+  },
+  {
+    "id": "r-en-1",
+    "rule": "repeat",
+    "lang": "en",
+    "flag": [
+      "The job failed twice.",
+      "There were two failed runs."
+    ],
+    "allow": [
+      "The job failed twice.",
+      "Each failure occurred after 30 seconds."
+    ]
+  },
+  {
+    "id": "r-en-2",
+    "rule": "repeat",
+    "lang": "en",
+    "flag": [
+      "All three runs passed.",
+      "Three out of three runs passed."
+    ],
+    "allow": [
+      "I ran the test three times.",
+      "Three out of three runs passed."
+    ]
+  },
+  {
+    "id": "r-en-3",
+    "rule": "repeat",
+    "lang": "en",
+    "flag": [
+      "The first check took five minutes.",
+      "The initial check lasted five minutes."
+    ],
+    "allow": [
+      "The first check took five minutes.",
+      "The next check took five minutes."
+    ]
+  },
+  {
+    "id": "r-ja-1",
+    "rule": "repeat",
+    "lang": "ja",
+    "flag": [
+      "試験は三回とも成功した。",
+      "三回中三回が成功だった。"
+    ],
+    "allow": [
+      "試験は三回実施した。",
+      "三回中三回が成功だった。"
+    ]
+  },
+  {
+    "id": "r-ja-2",
+    "rule": "repeat",
+    "lang": "ja",
+    "flag": [
+      "平均処理時間は二秒だった。",
+      "処理には平均二秒かかった。"
+    ],
+    "allow": [
+      "平均処理時間は二秒だった。",
+      "最短の処理時間は二秒だった。"
+    ]
+  },
+  {
+    "id": "r-ja-3",
+    "rule": "repeat",
+    "lang": "ja",
+    "flag": [
+      "初回の実行で停止した。",
+      "最初の実行で処理が止まった。"
+    ],
+    "allow": [
+      "初回の実行で停止した。",
+      "二回目の実行でも処理が止まった。"
+    ]
+  }
+]
