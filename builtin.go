@@ -2,6 +2,7 @@ package main
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -56,7 +57,7 @@ func builtinJudge(src string, p Policy, rep *Report) error {
 	// negated claim must not turn positive when only a phrase is selected.
 	sentences, err := splitFormat(src, "sentence", "", format)
 	if err != nil {
-		return fault("builtin_context", "segment", "builtin requires 1 to 512 prose sentences")
+		return fault("builtin_context", "segment", "builtin requires 1 to 16384 prose sentences")
 	}
 	mask := segParse(src, format != "plain").mask
 	var scan builtinScan
@@ -74,10 +75,15 @@ func builtinJudge(src string, p Policy, rep *Report) error {
 		}
 		scan.visit(sent, string(visible), p.Preset.Name)
 	}
+	// A built-in preset has a single unit type, ordered by source offset.
+	slices.SortStableFunc(scan.hits, func(a, b builtinHit) int { return a.lo - b.lo })
 	for i := range rep.Rows {
 		r := &rep.Rows[i]
 		if r.Start < 0 || r.Start >= r.End || r.End > len(src) || src[r.Start:r.End] != r.Text || len(r.Results) != len(p.Preset.Checks) {
 			return invalid
+		}
+		for len(scan.hits) > 0 && scan.hits[0].lo < r.Start {
+			scan.hits = scan.hits[1:]
 		}
 		for j := range r.Results {
 			v := &r.Results[j]
@@ -90,11 +96,23 @@ func builtinJudge(src string, p Policy, rep *Report) error {
 			v.Probability = 0
 			v.Match = nil
 			for _, hit := range scan.hits {
+				if hit.lo >= r.End {
+					break
+				}
 				if hit.rule != v.Rule || hit.lo < r.Start || hit.hi > r.End || hit.score <= v.Probability {
 					continue
 				}
-				match := span(src, i+1, hit.lo, hit.hi)
-				match.ID = r.ID
+				// Position relative to this row instead of rescanning the draft.
+				match := span(r.Text, i+1, hit.lo-r.Start, hit.hi-r.Start)
+				if match.Line == 1 {
+					match.Column += r.Column - 1
+				}
+				if match.EndLine == 1 {
+					match.EndColumn += r.Column - 1
+				}
+				match.Line += r.Line - 1
+				match.EndLine += r.Line - 1
+				match.Start, match.End, match.ID = hit.lo, hit.hi, r.ID
 				v.Match = &match
 				v.Probability = hit.score
 			}

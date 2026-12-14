@@ -54,7 +54,7 @@ func TestSplitModes(t *testing.T) {
 			t.Fatal(mode, s, err)
 		}
 	}
-	for _, s := range []string{"  ", strings.Repeat("Hello.\n", 513)} {
+	for _, s := range []string{"  ", strings.Repeat("Hello.\n", unitLimit+1)} {
 		if _, e := split(s, "sentence", ""); e == nil {
 			t.Fatal("bad size accepted")
 		}

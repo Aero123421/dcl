@@ -62,7 +62,7 @@ func TestDraftStream(t *testing.T) {
 }
 func TestDraftStreamInvalid(t *testing.T) {
 	p := directPolicy(t)
-	for i, in := range []string{`{"id":"a","ID":"b","text":"test"}`, `{"id":"x","text":"ok","extra":true}`, `{"id":"a","text":"secret\u0000"}`, "\n", `{"id":"a","text":null}`, `{"id":"a","text":"` + strings.Repeat("z", 32769) + `"}`, `{"id":"x y","text":"abc"}`, strings.Repeat("a", 256<<10), "{\"text\":\"\xff\",\"id\":\"a\"}", `{"id":"x","text":"secret"}{}`} {
+	for i, in := range []string{`{"id":"a","ID":"b","text":"test"}`, `{"id":"x","text":"ok","extra":true}`, `{"id":"a","text":"secret\u0000"}`, "\n", `{"id":"a","text":null}`, `{"id":"a","text":"` + strings.Repeat("z", draftLimit+1) + `"}`, `{"id":"x y","text":"abc"}`, strings.Repeat("a", 256<<10), "{\"text\":\"\xff\",\"id\":\"a\"}", `{"id":"x","text":"secret"}{}`} {
 		var out bytes.Buffer
 		e := sessionLoop(t.Context(), p, strings.NewReader(in), &out, false, true)
 		requireDirectCode(t, e, "session_input")

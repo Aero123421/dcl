@@ -91,7 +91,7 @@ func protectedDigest(src string) string {
 	return hash(b)
 }
 func protectPin(path string) (string, error) {
-	b, e := readPath(path, 32768)
+	b, e := readPath(path, draftLimit)
 	if e != nil {
 		return "", fault("protected_input", "input", "cannot read protected original")
 	}

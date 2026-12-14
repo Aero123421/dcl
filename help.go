@@ -10,13 +10,14 @@ import (
 const usage = `dcl  /  ` + cliVersion + `   decision checks for writing agents
 
   dcl tui [--policy FILE] [--report FILE] [--light | --simple]
+  dcl scan [--text] [--json] FILE|-   locate passages, including unpunctuated prose
   dcl check --offline --text examples/before.txt
   dcl model list | install laya | add NAME ... | inspect NAME [--verify]
   dcl session --offline --stdio [--model NAME] [-p PRESET]
   dcl help preset [--lang ja|en] [--json]    build a preset from research
-  dcl help check|gate|evidence|eval [--json]
+  dcl help scan|check|gate|evidence|eval [--json]
   dcl capabilities --json
-  dcl schema preset|evidence|report|policy|error
+  dcl schema preset|evidence|report|scan|policy|error
   dcl preset template [--name NAME] [--unit UNIT]
   dcl preset validate|ensure|add FILE.json|-
   dcl preset list | show NAME | export NAME | remove NAME --yes
@@ -31,7 +32,7 @@ const usage = `dcl  /  ` + cliVersion + `   decision checks for writing agents
   dcl providers | doctor [--local] | auth status | version
   ` + authHelp + `
 
-Put flags before FILE. Use - for a draft on stdin. JSON output by default.
+Put flags before FILE. Use - for a draft on stdin. JSON by default except scan (use --json).
 0 pass or plan, 1 revise or failed eval target, 2 incomplete or error.
 Only a successful live gate is a final audit. Run dcl help check for options.`
 
@@ -51,13 +52,13 @@ to expose original excerpts. Place every option before the draft path.
 
     -p NAME|FILE.json|-       default security-report
     --unit UNIT               override all units (sentence, clause, line, paragraph, document)
-    --format auto|markdown|plain
+    --format auto|markdown|plain|txt   default auto, independent of extension
     --provider NAME           local (default), openai, google, jev, ollama
     --model NAME              provider-specific, see dcl providers
     --profile NAME            shorthand for --provider local --model NAME
     --model-digest SHA256     verify the local or Ollama model identity
-    --max-questions N         1..1024, default 192
-    --max-requests N          1..32 HTTP inference requests, default 4
+    --max-questions N         1..65536, default 65536 for builtin, 192 otherwise
+    --max-requests N          1..4096 HTTP inference requests, default 4
     --protect-numbers-from FILE   preserve ordered numeric literals and common units
     --protect-from FILE       compare protected Markdown against the original
     --policy FILE             replaces the options above
@@ -94,8 +95,8 @@ func capabilities(args []string) error {
 	return emit(map[string]any{
 		"cli_version": cliVersion, "engine": engineVersion, "preset_version": 1, "report_version": 2,
 		"providers": append([]string{"local"}, tuiProviderIDs...), "offline_models": localModelNames(), "session_protocol": "jsonl", "score_kinds": []string{"heuristic", "p_yes", "fixture"}, "decision_types": []string{"yes_no"}, "actions": actionNames, "contexts": contextNames, "units": validUnits,
-		"schemas": []string{"preset", "policy", "report", "evidence", "error"}, "schema_command": "dcl schema NAME", "authoring": "dcl help preset --json",
-		"limits":    map[string]int{"draft_bytes": 32768, "preset_bytes": presetLimit, "checks": maxChecks, "evidence_bytes": 12288, "facts": 64, "max_questions": 1024, "max_requests": 32, "default_questions": 192, "default_requests": 4},
+		"schemas": []string{"preset", "policy", "report", "scan", "evidence", "error"}, "schema_command": "dcl schema NAME", "authoring": "dcl help preset --json",
+		"limits":    map[string]int{"draft_bytes": draftLimit, "units_per_type": unitLimit, "builtin_default_questions": questionLimit, "preset_bytes": presetLimit, "checks": maxChecks, "evidence_bytes": 12288, "facts": 64, "max_questions": questionLimit, "max_requests": requestLimit, "default_questions": 192, "default_requests": 4},
 		"exit":      map[string]string{"0": "pass, planned or command completed", "1": "revise or eval target missed", "2": "incomplete or error"},
 		"workflow":  []string{"preset validate", "eval", "preset ensure", "policy", "policy hash", "check", "diff", "gate", "usage"},
 		"inference": "--offline for local files; --local also allows explicit Ollama; --allow-cloud for cloud, evidence additionally requires --allow-cloud-evidence for cloud",
@@ -108,6 +109,8 @@ func topicHelp(args []string) error {
 	}
 	var body string
 	switch args[0] {
+	case "scan":
+		body = helpScan
 	case "session":
 		body = sessionGuide
 	case "model":

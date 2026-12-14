@@ -279,12 +279,12 @@
           "type": "integer"
         },
         "max_questions": {
-          "maximum": 1024,
+          "maximum": 65536,
           "minimum": 1,
           "type": "integer"
         },
         "max_requests": {
-          "maximum": 32,
+          "maximum": 4096,
           "minimum": 1,
           "type": "integer"
         },

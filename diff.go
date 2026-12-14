@@ -70,7 +70,7 @@ func visitAudits(paths []string, fn func(savedAudit) error) error {
 		}
 		stdin = stdin || path == "-"
 	}
-	const limit = 8 << 20
+	const limit = reportLimit
 	for i, path := range paths {
 		var b []byte
 		var err error

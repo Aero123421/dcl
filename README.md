@@ -1,14 +1,14 @@
-# dcl 1.1.1
+# dcl 1.2.0
 
-日本語・英語の原稿を文や節に分け、指定した観点ごとにスコアと位置を返す Go 製の文章リンターです。人は設定を選び、執筆用の AI は JSON を読んで原稿を直し、同じ条件で再検査できます。dcl 自体は原稿を書き換えたり提出したりしません。
+日本語・英語の原稿から、見直したい箇所とその位置を返す Go 製の文章リンターです。人は設定を選び、執筆用の AI は JSON を読んで原稿を直し、同じ条件で再検査できます。dcl 自体は原稿を書き換えたり提出したりしません。
 
 [![CI](https://github.com/Aero123421/dcl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Aero123421/dcl/actions/workflows/ci.yml) · [MIT License](LICENSE) · [リリース一覧](https://github.com/Aero123421/dcl/releases)
 
 ## まず試す
 
-**[dcl-1.1.1.zip をダウンロード](https://github.com/Aero123421/dcl/releases/download/v1.1.1/dcl-1.1.1.zip)** （3 OS 共通、x64 / ARM64）。GitHub の Source code や git clone から利用する場合は[ビルド手順](BUILD.md)を参照してください。
+**[dcl-1.2.0.zip をダウンロード](https://github.com/Aero123421/dcl/releases/download/v1.2.0/dcl-1.2.0.zip)** （3 OS 共通、x64 / ARM64）。GitHub の Source code や git clone から利用する場合は[ビルド手順](BUILD.md)を参照してください。
 
-ZIP を展開し、`dcl-1.1.1` フォルダで実行します。初回の試用には API キー、追加のモデル、Go、Python、サーバーは不要です。
+ZIP を展開し、`dcl-1.2.0` フォルダで実行します。初回の試用には API キー、追加のモデル、Go、Python、サーバーは不要です。
 
 **macOS と Linux** では同梱のランチャーが CPU を判別します。
 
@@ -30,6 +30,29 @@ TUI は `q` で終了できます。上の検査は両方とも初期値を使�
 ![Go版の設定画面](docs/settings.png)
 
 上下で項目を選び、左右で変更します。`1` でルール、`2` で指定した結果、`3` で設定を表示します。`u` で取り消し、`s` で変更を確認して保存します。保存先は毎回新規ファイルです。クラウドへの変更には確認が必要です。[キー操作とログの開き方](TUI.md)
+
+## 区切りのない文章から気になる箇所を探す
+
+```sh
+./dcl scan --text examples/scan.txt
+printf '%s' '待ち時間は十秒から八秒に減った言うまでもなくこれは極めて重要な一歩だ翌日も八秒だった' | ./dcl scan --text
+```
+
+ファイルは行・列、標準入力は先頭からの文字番号で示します。上の例では同じ語句を次のように表示します。
+
+```text
+examples/scan.txt:2:16–2:34  praise  強調の根拠や具体的な変化が伝わるか確認してください
+  "言うまでもなくこれは極めて重要な一歩だ"
+```
+
+```text
+stdin 16–34文字目  praise  強調の根拠や具体的な変化が伝わるか確認してください
+  "言うまでもなくこれは極めて重要な一歩だ"
+```
+
+`scan` は拡張子を見ずに全文を調べます。見出しやコードなどを除きたいときは `--format markdown` を追加します。本文の抜粋は `--text` を指定した場合だけ表示します。`--json` では行・列、文字番号、UTF-8 のバイト範囲をすべて取得できます。
+
+標準のオフライン検査は定型の強調・前置き・連続する反復を探します。決定モデルを選ぶと、少しずつずらした範囲に質問し、該当しそうな部分をさらに細かく検査します。独自の質問や予算の指定は [scan ガイド](SCAN.md) を参照してください。候補があると終了コードは 1 です。
 
 ## 指摘位置とスコア
 
@@ -79,7 +102,27 @@ dcl preset ensure examples/reviewer-feedback.json
 2. `check` で指摘位置を取得します。改稿を重ねるときは [連続検査](AGENT-USE.md) と [差分・費用集計](DIFF.md) を利用できます。
 3. 最後は `gate` で原稿全体を再検査します。部分的な検査、過去の値の再利用、実行時の設定変更は受け付けません。
 
-検査時の終了コードは `0` が通過または計画完了、`1` が要修正、`2` が判定未完了または実行エラーです。必ず JSON の `status` も確認してください。エラーは原則として標準エラーに JSON で出力します。判定未完了の報告は標準出力に出ます。原稿は UTF-8 で最大32 KiB、既定の上限は192問・4 HTTP リクエストです。
+検査時の終了コードは `0` が通過または計画完了、`1` が要修正、`2` が判定未完了または実行エラーです。必ず JSON の `status` も確認してください。エラーは原則として標準エラーに JSON で出力します。判定未完了の報告は標準出力に出ます。
+
+## 長い原稿とテキストファイル
+
+```sh
+./dcl check --offline --format txt --text draft.txt
+./dcl check --offline --text draft.md
+./dcl check --offline --unit line --format txt - < notes.txt
+```
+
+同じ本文はファイル名にかかわらず同じように扱います。`check` は既定で本文の Markdown 記法を認識します。記号も含めて調べる場合は `--format txt`、メモを行単位で扱う場合はさらに `--unit line` を指定します。TXT 用のポリシーは `./dcl policy --format txt > text-policy.json` で作れます。
+
+原稿は UTF-8 で最大 1 MiB、`check` の分割は種類ごとに最大 16,384 件です。組み込み検査の CLI 既定値は 65,536 問です。モデル判定の既定値は 192 問・4 HTTP リクエストで、最大 65,536 問・4,096 リクエストまで指定できます。保存済みの上限はそのまま適用します。
+
+500 文に 3 ルールを適用すると 1,500 問です。短い文脈を使うプリセットで、送信せずに必要な件数を確認できます。
+
+```sh
+./dcl check --dry-run --provider jev -p examples/local-review.json --max-questions 1500 --max-requests 1000 draft.txt
+```
+
+長文では `context` に `self`、`previous`、短い `paragraph` を選びます。全文参照が必要な場合はモデルの入力枠に収まるか確認してください。判定バッチは組み立て時に 60,000 バイト、変換後に 65,536 バイト、合計で 64 MiB までです。段落の参照量も延べ 64 MiB までです。超過時は送信前に停止し、文脈を自動で切り詰めません。
 
 ## 配布物
 

@@ -39,6 +39,8 @@ func run(args []string) (int, error) {
 		return 0, emit(map[string]any{"cli": cliVersion, "engine": engineVersion, "preset_version": 1, "report_version": 2})
 	}
 	switch args[0] {
+	case "scan":
+		return scanCmd(args[1:])
 	case "capabilities":
 		return 0, capabilities(args[1:])
 	case "schema":
@@ -235,6 +237,12 @@ func auditCommand(command string, args []string) (int, error) {
 		if !used["model"] {
 			pol.Model = defaultModel(pol.Provider)
 		}
+		if pol.Format == "txt" {
+			pol.Format = "plain"
+		}
+		if pol.Provider == "local" && pol.Model == "builtin" && !used["max-questions"] {
+			pol.MaxQuestions = questionLimit
+		}
 		if used["model-digest"] {
 			pol.ModelDigest = strings.TrimPrefix(strings.ToLower(pol.ModelDigest), "sha256:")
 			if !validDigest(pol.ModelDigest) {
@@ -252,7 +260,7 @@ func auditCommand(command string, args []string) (int, error) {
 			}
 		}
 		if numbers != "" {
-			b, err := readPath(numbers, 32768)
+			b, err := readPath(numbers, draftLimit)
 			if err != nil {
 				return 2, fault("numbers_input", "input", "cannot read original numeric reference")
 			}
@@ -320,9 +328,9 @@ func auditCommand(command string, args []string) (int, error) {
 	}
 	var raw []byte
 	if f.Arg(0) == "-" {
-		raw, e = bounded(os.Stdin, 32768)
+		raw, e = bounded(os.Stdin, draftLimit)
 	} else {
-		raw, e = readPath(f.Arg(0), 32768)
+		raw, e = readPath(f.Arg(0), draftLimit)
 	}
 	if e != nil {
 		return 2, e

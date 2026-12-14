@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "body_bytes": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "findings": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "end_byte": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "end_column": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "end_line": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "last_char": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "line": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "rule": {
+            "enum": [
+              "praise",
+              "repeat",
+              "filler",
+              "slop"
+            ],
+            "type": "string"
+          },
+          "score": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "start_byte": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "start_char": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_byte",
+          "end_byte",
+          "line",
+          "column",
+          "end_line",
+          "end_column",
+          "start_char",
+          "last_char",
+          "rule",
+          "score",
+          "hint"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "format": {
+      "enum": [
+        "plain",
+        "markdown"
+      ],
+      "type": "string"
+    },
+    "input": {
+      "enum": [
+        "stdin",
+        "file"
+      ],
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "plan": {
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "initial_body_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "initial_windows": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_questions": {
+          "maximum": 65536,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_requests": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "min_window": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "prompt_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "refine": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "step": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "window": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "window",
+        "step",
+        "min_window",
+        "context",
+        "refine",
+        "prompt_sha256",
+        "initial_windows",
+        "initial_body_bytes",
+        "max_questions",
+        "max_requests"
+      ],
+      "type": "object"
+    },
+    "provider": {
+      "type": "string"
+    },
+    "questions": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "regions": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "requests": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "score_kind": {
+      "enum": [
+        "heuristic",
+        "p_yes"
+      ],
+      "type": "string"
+    },
+    "source_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "pass",
+        "revise",
+        "planned",
+        "incomplete"
+      ],
+      "type": "string"
+    },
+    "threshold": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    }
+  },
+  "required": [
+    "status",
+    "complete",
+    "input",
+    "source_sha256",
+    "format",
+    "provider",
+    "model",
+    "score_kind",
+    "regions",
+    "threshold",
+    "questions",
+    "requests",
+    "body_bytes",
+    "findings"
+  ],
+  "title": "dcl scan",
+  "type": "object"
+}

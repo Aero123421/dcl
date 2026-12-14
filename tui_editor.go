@@ -87,8 +87,8 @@ func (m *tuiEditor) readLog(path string) error {
 				if res.Probability == nil || res.Flag == nil {
 					return errors.New("incomplete finding in report")
 				}
-				if len(m.log) >= 4096 {
-					return errors.New("too many report entries, maximum 4096")
+				if len(m.log) >= questionLimit {
+					return errors.New("too many report entries, maximum 65536")
 				}
 				a := res.Action
 				if a == "" {

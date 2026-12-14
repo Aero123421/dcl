@@ -58,8 +58,21 @@ func splitFormat(s, unit, focus, format string) ([]Span, error) {
 	md := format != "plain" && unit != "document"
 	v := segParse(s, md)
 	var out []Span
+	// Emitted ranges are ordered. Scan each byte once for line/column locations.
+	offset, line, column := 0, 1, 1
+	advance := func(end int) (int, int) {
+		part := s[offset:end]
+		if j := strings.LastIndexByte(part, '\n'); j >= 0 {
+			line += strings.Count(part, "\n")
+			column = 1
+			part = part[j+1:]
+		}
+		column += utf8.RuneCountInString(part)
+		offset = end
+		return line, column
+	}
 	emit := func(lo, hi int) {
-		if len(out) > 512 {
+		if len(out) > unitLimit {
 			return
 		}
 		text := strings.TrimLeftFunc(s[lo:hi], unicode.IsSpace)
@@ -82,7 +95,10 @@ func splitFormat(s, unit, focus, format string) ([]Span, error) {
 				return
 			}
 		}
-		out = append(out, span(s, len(out)+1, lo, lo+len(text)))
+		hi = lo + len(text)
+		l, c := advance(lo)
+		el, ec := advance(hi)
+		out = append(out, Span{"S" + strconv.Itoa(len(out)+1), lo, hi, l, c, el, ec, text})
 	}
 	switch unit {
 	case "document":
@@ -106,8 +122,8 @@ func splitFormat(s, unit, focus, format string) ([]Span, error) {
 	default:
 		return nil, errors.New("unsupported unit")
 	}
-	if len(out) == 0 || len(out) > 512 {
-		return nil, errors.New("expected 1 to 512 nonempty prose units")
+	if len(out) == 0 || len(out) > unitLimit {
+		return nil, errors.New("expected 1 to 16384 nonempty prose units")
 	}
 	return out, nil
 }
@@ -127,7 +143,12 @@ func segRun(s string, at int) int {
 func segParse(src string, md bool) segView {
 	v := segView{mask: make([]bool, len(src))}
 	var lines []segRange
-	for off := 0; off < len(src); {
+	// Ignore a UTF-8 signature without shifting raw draft offsets.
+	start := 0
+	if strings.HasPrefix(src, "\uFEFF") {
+		start = len("\uFEFF")
+	}
+	for off := start; off < len(src); {
 		end := strings.IndexByte(src[off:], '\n')
 		if end < 0 {
 			end = len(src)

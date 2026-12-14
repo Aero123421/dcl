@@ -228,7 +228,7 @@ func reuseScores(path string, pol Policy, ev Evidence) (map[string]float64, erro
 		return nil, nil
 	}
 	var r Report
-	b, err := readPath(path, 8<<20)
+	b, err := readPath(path, reportLimit)
 	if err != nil || !uniqueJSON(b) || json.Unmarshal(b, &r) != nil || !r.Complete || r.Schema != 2 || r.Unit == "range" || r.PolicyHash != pol.fingerprint() || r.EvidenceHash != ev.Hash || r.Provider != pol.Provider || r.Model != pol.Model || r.Mode != "local" && r.Mode != "cloud" || r.Status != "revise" && r.Status != "pass" {
 		return nil, fault("reuse_mismatch", "input", "need a matching full report, use --all on the previous check")
 	}

@@ -75,8 +75,8 @@ func (m *tuiEditor) settings() []tuiControl {
 		provider, model, keys,
 		tuiField("入力", "プリセット", "preset", d.Preset.Name, b.Preset.Name, m.presets, "Enter または p でプリセットを選択します。", "1 キーで各ルールを編集できます。"),
 		tuiField("入力", "入力形式", "format", fmtVal(d.Format), fmtVal(b.Format), []string{"auto", "markdown", "plain"}, "auto と markdown は引用やコードを除外。plain は本文として扱います。", ""),
-		tuiField("実行上限", "リクエスト数", "requests", strconv.Itoa(d.MaxRequests), strconv.Itoa(b.MaxRequests), tuiNumValues(d.MaxRequests, 1, 2, 4, 8, 16, 32), "1 回の検査のリクエスト上限。超過時は送信前に停止します。", ""),
-		tuiField("実行上限", "質問数", "questions", strconv.Itoa(d.MaxQuestions), strconv.Itoa(b.MaxQuestions), tuiNumValues(d.MaxQuestions, 48, 96, 192, 384, 768, 1024), "1 回の検査の質問数の上限。40 文を 3 項目で検査すると 120 問です。", ""),
+		tuiField("実行上限", "リクエスト数", "requests", strconv.Itoa(d.MaxRequests), strconv.Itoa(b.MaxRequests), tuiNumValues(d.MaxRequests, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, requestLimit), "1 回の検査のリクエスト上限。超過時は送信前に停止します。", ""),
+		tuiField("実行上限", "質問数", "questions", strconv.Itoa(d.MaxQuestions), strconv.Itoa(b.MaxQuestions), tuiNumValues(d.MaxQuestions, 48, 96, 192, 384, 768, 1024, 2048, 4096, 8192, 16384, 32768, questionLimit), "1 回の検査の質問数の上限。40 文を 3 項目で検査すると 120 問です。", ""),
 	}
 }
 

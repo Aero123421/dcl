@@ -274,4 +274,6 @@ func executeLocal(ctx context.Context, p Policy, out jobPlan) (Report, error) {
 }
 
 // Apply the same size and NUL constraints as a file-based check.
-func safeDraft(s string) bool { return len(s) > 0 && len(s) <= 32768 && !strings.ContainsRune(s, 0) }
+func safeDraft(s string) bool {
+	return len(s) > 0 && len(s) <= draftLimit && !strings.ContainsRune(s, 0)
+}

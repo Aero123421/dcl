@@ -7,7 +7,7 @@ import (
 )
 
 func TestSchemaCommand(t *testing.T) {
-	for _, name := range []string{"preset", "evidence", "policy", "report", "error"} {
+	for _, name := range []string{"preset", "evidence", "policy", "report", "scan", "error"} {
 		out := mustRun(t, nil, "schema", name)
 		var doc shape
 		if !uniqueJSON(out) || json.Unmarshal(out, &doc) != nil || doc["$schema"] != "https://json-schema.org/draft/2020-12/schema" || doc["additionalProperties"] != false {

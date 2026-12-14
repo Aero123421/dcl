@@ -13,7 +13,7 @@ func schemaCmd(args []string) error {
 			return emit(doc)
 		}
 	}
-	return errors.New("usage: dcl schema preset|evidence|report|policy|error")
+	return errors.New("usage: dcl schema preset|evidence|report|scan|policy|error")
 }
 
 func schemaFor(name string) shape {
@@ -35,6 +35,8 @@ func schemaFor(name string) shape {
 		doc["description"] = "Use distinct fact IDs. The CLI also verifies file size and UTF-8 byte lengths."
 	case "policy":
 		doc = policySchema()
+	case "scan":
+		doc = scanSchema()
 	case "report":
 		doc = reportSchema()
 	case "error":
@@ -70,7 +72,7 @@ func policySchema() shape {
 	delete(preset, "$schema")
 	doc := schemaObject("engine provider model max_requests max_questions preset", shape{
 		"engine": shape{"const": engineVersion}, "provider": schemaEnum("local", "ollama", "openai", "google", "jev"),
-		"model": schemaText(), "max_requests": schemaLimits(32), "max_questions": schemaLimits(1024),
+		"model": schemaText(), "max_requests": schemaLimits(requestLimit), "max_questions": schemaLimits(questionLimit),
 		"format": schemaEnum("auto", "plain", "markdown"), "model_digest": schemaDigest(),
 		"evidence_sha256": schemaDigest(), "protected_sha256": schemaDigest(), "numbers_sha256": schemaDigest(), "preset": preset,
 	})
@@ -127,7 +129,7 @@ func reportSchema() shape {
 		"input_tokens": schemaCount(), "output_tokens": schemaCount(), "known": schemaBool(), "model": schemaText(),
 	})
 	plan := schemaObject("body_bytes max_questions max_requests full_questions contexts checks evidence_facts", shape{
-		"local_batches": schemaCount(), "body_bytes": schemaCount(), "max_questions": schemaLimits(1024), "max_requests": schemaLimits(32),
+		"local_batches": schemaCount(), "body_bytes": schemaCount(), "max_questions": schemaLimits(questionLimit), "max_requests": schemaLimits(requestLimit),
 		"full_questions": schemaCount(), "contexts": schemaList(schemaEnum(contextNames...)),
 		"checks": shape{"type": "object", "additionalProperties": schemaCount()}, "evidence_facts": schemaCount(), "shares_raw_document": schemaBool(), "destination": schemaText(), "targets": schemaList(schemaEnum(units...)),
 	})

@@ -41,7 +41,7 @@ func TestTUIPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	plain := strconv.Itoa(slices.Index(list, "plain-language") + 1)
-	u.in = bufio.NewScanner(strings.NewReader("1\n" + plain + "\n2\n2\nnot-a-model\n\n3\n2\n4\n99\n6\n-1\n220\ns\naudit.json\n"))
+	u.in = bufio.NewScanner(strings.NewReader("1\n" + plain + "\n2\n2\nnot-a-model\n\n3\n2\n4\n4097\n6\n-1\n220\ns\naudit.json\n"))
 	name, e := u.menu(p)
 	if e != nil || name != "audit.json" {
 		t.Fatal(name, e)

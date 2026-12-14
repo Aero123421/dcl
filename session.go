@@ -73,6 +73,9 @@ func sessionCmd(args []string) error {
 		return e
 	}
 	if p.Model == "builtin" {
+		if *path == "" {
+			p.MaxQuestions = questionLimit
+		}
 		if e := builtinValidate(p, false); e != nil {
 			return e
 		}
@@ -97,7 +100,7 @@ func sessionLoop(ctx context.Context, p Policy, in io.Reader, out io.Writer, all
 	go func(readerCtx context.Context) {
 		defer close(input)
 		sc := bufio.NewScanner(in)
-		sc.Buffer(make([]byte, 4096), 256<<10)
+		sc.Buffer(make([]byte, 4096), 8<<20)
 		for sc.Scan() {
 			select {
 			case input <- line{data: append([]byte(nil), sc.Bytes()...)}:
@@ -139,10 +142,10 @@ func sessionLoop(ctx context.Context, p Policy, in io.Reader, out io.Writer, all
 			Text string `json:"text"`
 		}
 		if l.err != nil || !utf8.Valid(l.data) || !uniqueJSON(l.data) {
-			return fault("session_input", "session", "expected one UTF-8 JSON object per line, up to 256 KiB")
+			return fault("session_input", "session", "expected one UTF-8 JSON object per line, up to 8 MiB")
 		}
 		if _, e := checkedFields(l.data, "id", "text"); !e || json.Unmarshal(l.data, &msg) != nil || !auditIdent.MatchString(msg.ID) || !safeDraft(msg.Text) {
-			return fault("session_input", "session", "expected id and text, draft limit 32768 bytes")
+			return fault("session_input", "session", "expected id and text, draft limit 1048576 bytes")
 		}
 		job, e := prepare(msg.Text, p, runOptions{})
 		if e != nil {

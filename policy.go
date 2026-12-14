@@ -6,6 +6,14 @@ import (
 	"errors"
 )
 
+const (
+	draftLimit    = 1 << 20
+	unitLimit     = 16384
+	questionLimit = 65536
+	requestLimit  = 4096
+	reportLimit   = 64 << 20
+)
+
 const engineVersion = "dcl/1.0"
 
 type Policy struct {
@@ -42,8 +50,8 @@ func (p Policy) validate() error {
 	if p.Engine != engineVersion || !providerModelOK(p.Provider, p.Model) {
 		return errors.New("unsupported engine, provider or model")
 	}
-	if p.MaxRequests < 1 || p.MaxRequests > 32 || p.MaxQuestions < 1 || p.MaxQuestions > 1024 {
-		return errors.New("request cap must be 1-32 and question cap 1-1024")
+	if p.MaxRequests < 1 || p.MaxRequests > requestLimit || p.MaxQuestions < 1 || p.MaxQuestions > questionLimit {
+		return errors.New("request cap must be 1-4096 and question cap 1-65536")
 	}
 	return validatePreset(p.Preset)
 }

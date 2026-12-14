@@ -11,6 +11,7 @@ scratch=tempfile.TemporaryDirectory()
 work=Path(scratch.name)
 env={"PATH":"/usr/bin:/bin","HOME":str(work),"XDG_CONFIG_HOME":str(work),"TERM":"xterm","LC_ALL":"C.UTF-8","NO_COLOR":"1"}
 calls=[]
+scan_inputs=[]
 validated=0
 cli_runs=0
 def run(*args,code=0,raw=False,stdin=None):
@@ -26,6 +27,7 @@ def run(*args,code=0,raw=False,stdin=None):
   return o
  o=json.loads(p.stdout)
  if args[0] in ['demo','check','gate']:validate('report',o)
+ if args[0]=='scan':validate('scan',o)
  if args[0]=='policy':validate('policy',o)
  return o
 def save(name,data):
@@ -37,7 +39,7 @@ def validate(kind,obj):
  schemas[kind].validate(obj)
  validated+=1
 schemas={}
-for name in ['policy','error','evidence','preset','report']:
+for name in ['policy','error','evidence','preset','report','scan']:
  item=run('schema',name)
  js.Draft202012Validator.check_schema(item)
  schemas[name]=js.Draft202012Validator(item)
@@ -60,6 +62,10 @@ class Mock(BaseHTTPRequestHandler):
   for k,v in q['questions'].items():
    score=0.02
    inst=v['instructions']
+   if 'SLOP' in q['state']:
+    state=json.loads(q['state'])
+    scan_inputs.append(state)
+    if 'SLOP' in state['target']:score=.91
    if 'every environment' in q['state'] and 'broader set' in inst and 'S3 ' in inst:score=.9435
    if 'Unknown information' in q['state'] and 'neither establish' in inst:score=.92
    if 'third attempt failed' in q['state'] and 'directly contradict' in inst:score=.98
@@ -70,7 +76,7 @@ class Mock(BaseHTTPRequestHandler):
 with HTTPServer(('127.0.0.1',11434),Mock) as server:
  thread=threading.Thread(target=server.serve_forever,daemon=True)
  thread.start()
- assert run('version')['cli']=='1.1.1'
+ assert run('version')['cli']=='1.2.0'
  assert run('capabilities','--json')['report_version']==2
  assert 'template' in run('help','--json')
  for name in ['evidence','check','eval','gate']:
@@ -153,6 +159,28 @@ with HTTPServer(('127.0.0.1',11434),Mock) as server:
  assert run(*gate,'-',stdin=b'invalid response.',code=2)['code']=='provider_response'
  assert run('eval','--local','--provider','ollama','--min-pair','0.7','--all',code=1)['status']=='below_threshold'
  assert run('benchmark','--local','--providers','ollama','--repeat','2')['status']=='completed'
+
+ # Two overlapping initial targets contain the marker. An adjacent window
+ # also sees it, but only in its context. Return one localized suggestion.
+ sample=''.join(chr(0x4e00+i) for i in range(160))
+ sample=sample[:65]+'SLOP'+sample[69:]
+ scan=['scan','--json','--provider','ollama','--window','64','--step','32',
+       '--min-window','16','--context','12']
+ prev=len(calls)
+ assert run(*scan,'--dry-run','--max-requests','100','-',stdin=sample.encode())['status']=='planned'
+ assert run(*scan,'--local','--max-requests','1','-',stdin=sample.encode(),code=2)['code']=='budget_exceeded'
+ assert len(calls)==prev
+ result=run(*scan,'--local','--max-requests','100','--text','-',stdin=sample.encode(),code=1)
+ assert result['status']=='revise' and result['score_kind']=='p_yes'
+ hit,=result['findings']
+ assert hit['rule']=='slop' and 'SLOP' in hit['text'] and len(hit['text'])<64
+ assert sample.encode()[hit['start_byte']:hit['end_byte']].decode()==hit['text']
+ assert sample[hit['start_char']-1:hit['last_char']]==hit['text']
+ assert any('SLOP' in s['after'] for s in scan_inputs)
+ assert any('SLOP' in s['target'] and len(s['target'])==16 for s in scan_inputs)
+ for s in scan_inputs:
+  assert len(s['before'])<=12 and len(s['after'])<=12
+  assert s['before']+s['target']+s['after'] in sample
  server.shutdown()
 tty=pexpect.spawn(dcl,['tui','--simple'],env=env,cwd=str(work),encoding='utf8',timeout=10)
 tty.expect('選択')

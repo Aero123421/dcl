@@ -342,14 +342,14 @@ func (u *tuiSession) menu(p *Policy) (string, error) {
 			}
 		case "4":
 			u.section("Budget per run")
-			a, err := u.cap("Requests", p.MaxRequests, 32)
+			a, err := u.cap("Requests", p.MaxRequests, requestLimit)
 			if err != nil {
 				return "", err
 			}
 			if a == 0 {
 				continue
 			}
-			b, err := u.cap("Questions", p.MaxQuestions, 1024)
+			b, err := u.cap("Questions", p.MaxQuestions, questionLimit)
 			if err != nil {
 				return "", err
 			}

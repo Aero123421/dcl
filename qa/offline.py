@@ -46,7 +46,7 @@ def suite(binary, work):
         validated += 1
         return obj
 
-    for kind in ("report", "error", "policy"):
+    for kind in ("report", "error", "policy", "scan"):
         schema = json.loads(run("schema", kind))
         Draft202012Validator.check_schema(schema)
         validators[kind] = Draft202012Validator(schema)
@@ -92,6 +92,34 @@ def suite(binary, work):
     full = check("--all")
     assert len(full["units"]) == full["unit_count"] == 3
     assert full["flagged_units"] == 1
+
+    # No punctuation or paragraph boundaries are needed to locate a phrase.
+    left = "待ち時間は十秒から八秒に減った"
+    praise = "言うまでもなくこれは極めて重要な一歩だ"
+    right = "翌日も八秒だった"
+    clean = validate("scan", json.loads(run("scan", "--json", "-", data=(left + right).encode())))
+    assert clean["status"] == "pass" and clean["findings"] == []
+    for lead, name in (("", "-"), ("🔎\r\n# ", "note.txt"), ("🔎\r\n# ", "note.md")):
+        prefix = lead + left
+        raw = (prefix + praise + right).encode()
+        if name != "-":
+            (work / name).write_bytes(raw)
+        for show in (False, True):
+            result = run("scan", "--json", *(["--text"] if show else []), name,
+                         data=raw if name == "-" else b"", code=1)
+            obj = validate("scan", json.loads(result))
+            assert obj["status"] == "revise" and obj["score_kind"] == "heuristic"
+            hit, = obj["findings"]
+            assert hit["rule"] == "praise"
+            assert hit["start_char"] == len(prefix) + 1
+            assert hit["last_char"] == len(prefix + praise)
+            assert hit["line"] == prefix.count("\n") + 1
+            assert hit["column"] == len(prefix.split("\n")[-1]) + 1
+            assert raw[hit["start_byte"]:hit["end_byte"]].decode() == praise
+            if show:
+                assert hit["text"] == praise
+            else:
+                assert "text" not in hit and praise not in json.dumps(obj, ensure_ascii=False)
 
     before = (ROOT / "examples/before.txt").read_bytes()
     after = (ROOT / "examples/after.txt").read_bytes()
