@@ -1,5 +1,60 @@
 # 初期設定とエラー時の対応
 
+## スクリプトで導入する
+
+[インストールと削除のコマンド](README.md#コマンドでインストール更新) は、実行時点の最新の正式リリースを使います。macOS / Linux では `curl`、`unzip`、`sha256sum` または `shasum`、Windows では PowerShell 5.1 以降を使います。どちらも x64 / ARM64 に対応しています。
+
+| OS | 既定の配置先 |
+| --- | --- |
+| macOS / Linux | `$HOME/.local/bin/dcl` |
+| Windows | `%LOCALAPPDATA%\Programs\dcl\bin\dcl.exe` |
+
+実行ファイルだけで組み込み検査を利用できます。サンプルやドキュメントを手元に置くには ZIP を展開してください。モデルの追加は [MODEL.md](MODEL.md) を参照してください。
+
+### どこからでも dcl を実行する
+
+インストーラーはシェルの設定を変更しません。コマンドが見つからない場合は、現在のターミナルに以下を適用します。macOS / Linux で毎回使う場合は、利用中のシェルの設定ファイル（例 `~/.zshrc` や `~/.bashrc`）に同じ行を追加します。
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+dcl version
+```
+
+Windows で毎回使う場合は「ユーザー環境変数」の Path に `%LOCALAPPDATA%\Programs\dcl\bin` を追加し、ターミナルを開き直します。現在の PowerShell だけなら次の手順です。
+
+```powershell
+$env:Path = "$env:LOCALAPPDATA\Programs\dcl\bin;$env:Path"
+dcl version
+```
+
+### 保存先やバージョンを指定する
+
+スクリプトを保存して中身を確認してから実行することもできます。以下は v1.2.0 を通常と異なる場所に導入する例です。更新・削除時には同じ保存先を指定します。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Aero123421/dcl/main/install.sh -o install.sh
+sh install.sh --version 1.2.0 --dir "$HOME/bin"
+"$HOME/bin/dcl" version
+```
+
+この配置を解除する場合は `sh install.sh uninstall --dir "$HOME/bin"` を実行します。
+
+```powershell
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/Aero123421/dcl/main/install.ps1 -OutFile install.ps1
+.\install.ps1 -Version 1.2.0 -InstallDir "$HOME\bin"
+& "$HOME\bin\dcl.exe" version
+```
+
+この配置を解除する場合は `.\install.ps1 uninstall -InstallDir "$HOME\bin"` を実行します。保存したスクリプトの実行が制限されている場合は、ZIP を使うこともできます。
+
+### ファイルの確認と削除範囲
+
+- ダウンロードした ZIP を同じリリースの SHA-256 ファイルと照合してから、対象の実行ファイルを取り出します。チェックサムは破損を検出するためのものです。発行者の電子署名は付いていません。
+- インストール先の `.dcl-install.sha256` に実行ファイルのハッシュを保存します。管理情報がない既存の同名ファイルや、インストール後に内容が変わった実行ファイルは上書き・削除しません。競合した場合は別の保存先を選べます。
+- 削除時にリリースのダウンロードは不要です。保存済みのスクリプトならオフラインで削除できます。設定、モデル、OS に保存した認証情報、手動で追加した PATH、インストール先のディレクトリはそのまま残します。
+
+## ZIP から実行する
+
 ZIP を展開して `dcl-1.2.0` に移動します。macOS / Linux では `./dcl`、Windows では `.\bin\windows-amd64\dcl.exe` などを使います。インストール先は固定していません。普段使う場合は対象の `bin` 内の実行ファイルを PATH から見える場所に配置できます。`./dcl` は配布フォルダ用のランチャーなので、単体で移動する場合は OS 向けのバイナリを選びます。
 
 | 環境 | 実行ファイル |

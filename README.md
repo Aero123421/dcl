@@ -4,7 +4,41 @@
 
 [![CI](https://github.com/Aero123421/dcl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Aero123421/dcl/actions/workflows/ci.yml) · [MIT License](LICENSE) · [リリース一覧](https://github.com/Aero123421/dcl/releases)
 
-## まず試す
+## コマンドでインストール・更新
+
+**macOS / Linux**（`curl`、`unzip`、`sha256sum` または `shasum` が必要）
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Aero123421/dcl/main/install.sh | sh
+"$HOME/.local/bin/dcl" version
+```
+
+**Windows PowerShell**
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/Aero123421/dcl/main/install.ps1)))
+& "$env:LOCALAPPDATA\Programs\dcl\bin\dcl.exe" version
+```
+
+同じコマンドを再実行すると最新版に更新できます。管理者権限は不要です。OS と CPU に合わせて GitHub Releases から実行ファイルを取り出し、ユーザー専用の場所に配置します。PATH は変更しません。実行前に [シェル版](install.sh) または [PowerShell 版](install.ps1) の内容を確認できます。
+
+### アンインストール
+
+macOS / Linux
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Aero123421/dcl/main/install.sh | sh -s -- uninstall
+```
+
+Windows PowerShell
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/Aero123421/dcl/main/install.ps1))) uninstall
+```
+
+スクリプトで配置した本体と管理情報だけを削除します。設定、モデル、認証情報は残ります。[PATH 設定、バージョン指定、保存先の変更](SETUP.md)
+
+## ZIP で試す
 
 **[dcl-1.2.0.zip をダウンロード](https://github.com/Aero123421/dcl/releases/download/v1.2.0/dcl-1.2.0.zip)** （3 OS 共通、x64 / ARM64）。GitHub の Source code や git clone から利用する場合は[ビルド手順](BUILD.md)を参照してください。
 
