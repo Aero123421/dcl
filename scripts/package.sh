@@ -9,6 +9,7 @@ out="$PWD/dist"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 git archive --prefix="$root/" HEAD | tar -xf - -C "$stage"
+cd "$stage/$root"
 export CGO_ENABLED=0 GOPROXY=off
 for os in darwin linux windows; do
   exe=dcl
