@@ -35,3 +35,22 @@ jobs:
           python qa/integration.py
           python qa/tui.py bin/linux-amd64/dcl
           python runtimes/test_decide.py
+  release:
+    needs: test
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - run: bash scripts/package.sh "$GITHUB_REF_NAME"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "dcl $GITHUB_REF_NAME" --generate-notes --notes 'Download the dcl-*.zip asset for macOS, Windows and Linux (x64 and ARM64). 配布用 ZIP には全6環境の実行ファイルが入っています。'

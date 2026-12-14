@@ -1,6 +1,6 @@
 # ビルドと配布物の確認
 
-`go.mod` の最低版は Go 1.26.0 です。配布版は Go 1.26.12 で作成しました。必要な Go モジュールは `vendor/` に収録しています。Go のツールチェーンを用意した環境で、外部モジュールのダウンロードなしにビルドできます。
+`go.mod` の最低版は Go 1.26.0 です。CI は Go 1.26 系を使用します。必要な Go モジュールは `vendor/` に収録しています。Go のツールチェーンを用意した環境で、外部モジュールのダウンロードなしにビルドできます。
 
 ## 手元の OS 用にビルド
 
@@ -47,3 +47,9 @@ python3 -B runtimes/test_decide.py
 配布フォルダのルートで、Linux では `sha256sum -c SHA256SUMS`、macOS では `shasum -a 256 -c SHA256SUMS` を実行します。一覧は `SHA256SUMS` 自身を除く全ファイルを対象とします。検査できるのは同梱目録との一致です。外部署名による発行者の証明はありません。
 
 依存モジュールの版は [vendor/modules.txt](vendor/modules.txt)、各ライセンスは対応する `vendor/` 以下の `LICENSE` または `LICENSE.txt`、Go 自体のライセンスは [docs/GO-LICENSE](docs/GO-LICENSE) に収録しました。別途入手するモデル、MLX と LibLayaX には配布元の利用条件が適用されます。
+
+## リリース
+
+macOS または Linux で Git、Go、Python 3、zip、shasum を用意し、変更をコミットした状態で `bash scripts/package.sh` を実行すると、全6環境を含む ZIP と SHA-256 ファイルが `dist/` に生成されます。配布前に `author.go` の cliVersion、README、SETUP、AGENT-USE と qa/integration.py のバージョンを揃えてください。
+
+main の公開対象コミットに `vX.Y.Z` 形式のタグを付けて push すると、3 OS の CI がすべて成功し、タグが cliVersion と一致した場合に GitHub Releases へ公開します。本体は [MIT](LICENSE) です。

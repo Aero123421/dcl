@@ -2,7 +2,11 @@
 
 日本語・英語の原稿を文や節に分け、指定した観点ごとにスコアと位置を返す Go 製の文章リンターです。人は設定を選び、執筆用の AI は JSON を読んで原稿を直し、同じ条件で再検査できます。dcl 自体は原稿を書き換えたり提出したりしません。
 
+[![CI](https://github.com/Aero123421/dcl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Aero123421/dcl/actions/workflows/ci.yml) · [MIT License](LICENSE) · [リリース一覧](https://github.com/Aero123421/dcl/releases)
+
 ## まず試す
+
+**[dcl-1.1.1.zip をダウンロード](https://github.com/Aero123421/dcl/releases/download/v1.1.1/dcl-1.1.1.zip)** （3 OS 共通、x64 / ARM64）。GitHub の Source code や git clone から利用する場合は[ビルド手順](BUILD.md)を参照してください。
 
 ZIP を展開し、`dcl-1.1.1` フォルダで実行します。初回の試用には API キー、追加のモデル、Go、Python、サーバーは不要です。
 
