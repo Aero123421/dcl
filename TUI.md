@@ -1,4 +1,8 @@
-# dcl の設定画面
+# dcl のホームと設定画面
+
+端末で `dcl` を開くとファイル選択、貼り付け、モデル管理、質問の作成、設定、サンプルを選べます。ホームで `l` を押すと言語が切り替わります。ファイル名は文字を順に入力して絞り込み、← で親フォルダに移動できます。Esc でホームに戻り、q で終了します。
+
+Use `dcl --lang en` for the home screen or `dcl tui --lang en` for settings. Set `DCL_LANG=en` to keep English across sessions. An English locale also selects English. [English quick start](REVIEW.md#english-quick-start)
 
 `dcl tui` を実行すると「3 設定」が開きます。初回は端末内の `builtin` と `security-report` が選ばれています。この状態で追加ファイルなしの簡易検査を試せます。
 

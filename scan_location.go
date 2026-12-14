@@ -70,9 +70,9 @@ func (x *scanIndex) expand(target, region segRange, n int) segRange {
 func (x *scanIndex) label(path string, loc scanLocation) string {
 	if path == "-" {
 		if loc.StartChar == loc.LastChar {
-			return fmt.Sprintf("stdin %d文字目", loc.StartChar)
+			return fmt.Sprintf(tr("stdin %d文字目", "stdin character %d"), loc.StartChar)
 		}
-		return fmt.Sprintf("stdin %d–%d文字目", loc.StartChar, loc.LastChar)
+		return fmt.Sprintf(tr("stdin %d–%d文字目", "stdin characters %d–%d"), loc.StartChar, loc.LastChar)
 	}
 	if !utf8.ValidString(path) || strings.IndexFunc(path, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 {
 		path = strconv.Quote(path)

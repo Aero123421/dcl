@@ -21,6 +21,9 @@ import (
 const scanQuestion = "Does the target contain empty praise or a generic restatement that adds no concrete information? Exclude necessary transitions, explicit summaries and factual comparisons."
 
 type scanOptions struct {
+	state                        *reviewState
+	digest                       string
+	changes                      []segRange
 	path, format, prompt         string
 	provider, model              string
 	size, step, minimum, context int
@@ -177,51 +180,11 @@ func scanCmd(args []string) (int, error) {
 	if err != nil {
 		return 2, err
 	}
-	src := string(raw)
-	regions := scanRegions(src, o.format)
-	if len(regions) == 0 {
-		return 2, fault("no_targets", "segment", "no text to scan")
+	r, exit, err := runScan(raw, o)
+	if err != nil {
+		return exit, err
 	}
-	index := newScanIndex(src)
-	r := scanReport{Status: "planned", Input: "file", SourceHash: hash(raw), Format: o.format, Model: o.model, Provider: o.provider, ScoreKind: "heuristic", Regions: len(regions), Threshold: o.threshold, Findings: []scanFinding{}}
-	if o.path == "-" {
-		r.Input = "stdin"
-	}
-	if o.model == "builtin" {
-		if !o.dry {
-			// Literal matches already have exact bounds. Keep an entire repetition
-			// run together even when it spans many model-sized windows.
-			for _, region := range regions {
-				for _, h := range scanBuiltinHits(src[region.lo:region.hi]) {
-					if h.score >= o.threshold {
-						r.add(index, src, o, h.rule, h.score, segRange{region.lo + h.lo, region.lo + h.hi})
-					}
-				}
-			}
-		}
-	} else {
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-		defer stop()
-		ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-		defer cancel()
-		if err := scanWithModel(ctx, src, index, regions, o, &r); err != nil {
-			return 2, err
-		}
-	}
-	exit := 0
-	if !o.dry {
-		if r.Reason != "" {
-			r.Status = "incomplete"
-			exit = 2
-		} else {
-			r.Complete = true
-			r.Status = "pass"
-			if len(r.Findings) > 0 {
-				r.Status = "revise"
-				exit = 1
-			}
-		}
-	}
+	index := newScanIndex(string(raw))
 	if o.json {
 		err = json.NewEncoder(os.Stdout).Encode(r)
 	} else {
@@ -242,6 +205,9 @@ var scanHints = map[string]string{
 
 func (r *scanReport) add(index *scanIndex, src string, o scanOptions, rule string, score float64, b segRange) {
 	f := scanFinding{scanLocation: index.location(b.lo, b.hi), Rule: rule, Score: score, Hint: scanHints[rule]}
+	if english {
+		f.Hint = map[string]string{"praise": "Check whether the claim is supported by a concrete change.", "filler": "Try removing the introduction.", "repeat": "Check for repeated wording.", "slop": "Review the flagged passage in context."}[rule]
+	}
 	if o.show {
 		f.Text = src[b.lo:b.hi]
 	}
@@ -252,9 +218,9 @@ func printScan(w io.Writer, index *scanIndex, o scanOptions, r scanReport) error
 	var b strings.Builder
 	if o.dry {
 		if p := r.Plan; p != nil {
-			fmt.Fprintf(&b, "初回 %d 範囲 / %d バイト（HTTP 本文）　再判定を含む上限 %d 問・%d HTTP リクエスト　送信なし\n", p.Initial, p.InitialBytes, p.MaxQuestions, p.MaxRequests)
+			fmt.Fprintf(&b, tr("初回 %d 範囲 / %d バイト（HTTP 本文）　再判定を含む上限 %d 問・%d HTTP リクエスト　送信なし\n", "Initial %d windows / %d HTTP body bytes. Limit %d questions / %d requests including refinement. Nothing sent.\n"), p.Initial, p.InitialBytes, p.MaxQuestions, p.MaxRequests)
 		} else {
-			fmt.Fprintf(&b, "組み込み検査　本文 %d 区間　送信なし\n", r.Regions)
+			fmt.Fprintf(&b, tr("組み込み検査　本文 %d 区間　送信なし\n", "Built-in review · %d regions · Nothing sent.\n"), r.Regions)
 		}
 	} else {
 		for _, f := range r.Findings {
@@ -275,4 +241,53 @@ func printScan(w io.Writer, index *scanIndex, o scanOptions, r scanReport) error
 	}
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+func runScan(raw []byte, o scanOptions) (scanReport, int, error) {
+	src := string(raw)
+	regions := scanRegions(src, o.format)
+	if len(regions) == 0 {
+		return scanReport{}, 2, fault("no_targets", "segment", "no text to scan")
+	}
+	index := newScanIndex(src)
+	r := scanReport{Status: "planned", Input: "file", SourceHash: hash(raw), Format: o.format, Model: o.model, Provider: o.provider, ScoreKind: "heuristic", Regions: len(regions), Threshold: o.threshold, Findings: []scanFinding{}}
+	if o.path == "-" {
+		r.Input = "stdin"
+	}
+	if o.model == "builtin" {
+		if !o.dry {
+			// Literal matches already have exact bounds. Keep an entire repetition
+			// run together even when it spans many model-sized windows.
+			for _, region := range regions {
+				for _, h := range scanBuiltinHits(src[region.lo:region.hi]) {
+					if h.score >= o.threshold && touches(segRange{region.lo + h.lo, region.lo + h.hi}, o.changes) {
+						r.add(index, src, o, h.rule, h.score, segRange{region.lo + h.lo, region.lo + h.hi})
+					}
+				}
+			}
+		}
+	} else {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+		defer cancel()
+		if err := scanWithModel(ctx, src, index, regions, o, &r); err != nil {
+			return scanReport{}, 2, err
+		}
+	}
+	exit := 0
+	if !o.dry {
+		if r.Reason != "" {
+			r.Status = "incomplete"
+			exit = 2
+		} else {
+			r.Complete = true
+			r.Status = "pass"
+			if len(r.Findings) > 0 {
+				r.Status = "revise"
+				exit = 1
+			}
+		}
+	}
+	return r, exit, nil
 }

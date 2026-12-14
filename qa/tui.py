@@ -20,6 +20,32 @@ with tempfile.TemporaryDirectory() as root:
         assert t.exitstatus == 0 and t.signalstatus is None
         return t.before
 
+    t = spawn("--lang","en")
+    t.expect("Provider")
+    t.send("q")
+    finish(t)
+    def home():
+        return pexpect.spawn(binary, ["--lang","en"], env=env, cwd=root, dimensions=(26,90), encoding="utf-8",timeout=8)
+    t=home()
+    t.expect("Review a file")
+    t.send("l")
+    t.expect("ファイルを検査")
+    t.send("q")
+    finish(t)
+    (work/"原稿 - review").write_text("A short fact.")
+    t=home()
+    t.expect("Review a file")
+    t.send("\r")
+    t.expect("Type to filter")
+    t.send("zzz\x1b[B\x15rvw\r")
+    assert "0 findings" in finish(t)
+    t=home()
+    t.expect("Paste text")
+    t.send("j\r")
+    t.expect("Paste your text")
+    t.send("It is worth noting that we waited.\x03")
+    assert "Findings" not in finish(t)
+
     # Staging a change does not switch the saved profile. Enter alone
     # does not confirm changing a destination to a cloud service.
     t = spawn()
@@ -104,4 +130,4 @@ with tempfile.TemporaryDirectory() as root:
     t.expect("破棄して終了")
     t.send("y")
     finish(t)
-print("Success: 6 terminal sessions including resize, cloud confirmation, undo, save conflict, report jump, discard and credential status.")
+print("Success: 10 terminal sessions including resize, cloud confirmation, undo, save conflict, report jump, discard and credential status.")

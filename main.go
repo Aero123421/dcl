@@ -25,10 +25,13 @@ func emit(v any) error {
 }
 
 func run(args []string) (int, error) {
-	if len(args) == 0 {
+	if len(args) == 0 || len(args) == 2 && args[0] == "--lang" || len(args) == 1 && strings.HasPrefix(args[0], "--lang=") {
+		if _, e := selectLang(args); e != nil {
+			return 2, e
+		}
 		// Never go interactive in an agent's pipe or when CI is requested.
 		if term.IsTerminal(os.Stdin.Fd()) && term.IsTerminal(os.Stdout.Fd()) && term.IsTerminal(os.Stderr.Fd()) && os.Getenv("CI") == "" && os.Getenv("TERM") != "dumb" {
-			return 0, tuiCmd(nil)
+			return homeCmd()
 		}
 		return 0, helpCmd(nil)
 	}
@@ -39,6 +42,15 @@ func run(args []string) (int, error) {
 		return 0, emit(map[string]any{"cli": cliVersion, "engine": engineVersion, "preset_version": 1, "report_version": 2})
 	}
 	switch args[0] {
+	case "__complete":
+		for _, s := range completions(args[1:]) {
+			fmt.Println(s)
+		}
+		return 0, nil
+	case "completion":
+		return 0, completionCmd(args[1:])
+	case "init":
+		return 0, initCmd(args[1:])
 	case "scan":
 		return scanCmd(args[1:])
 	case "capabilities":
@@ -62,7 +74,7 @@ func run(args []string) (int, error) {
 	case "usage":
 		return usageCmd(args[1:])
 	case "diff":
-		return diffCmd(args[1:])
+		return draftDiff(args[1:])
 	case "preset":
 		return 0, presetCmd(args[1:])
 	case "setup":
@@ -83,7 +95,7 @@ func run(args []string) (int, error) {
 	case "check", "demo", "gate":
 		return auditCommand(args[0], args[1:])
 	default:
-		return 2, errors.New("unknown command, see dcl help")
+		return reviewCmd(args)
 	}
 }
 

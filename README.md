@@ -1,4 +1,4 @@
-# dcl 1.2.0
+# dcl 1.3.0
 
 日本語・英語の原稿から、見直したい箇所とその位置を返す Go 製の文章リンターです。人は設定を選び、執筆用の AI は JSON を読んで原稿を直し、同じ条件で再検査できます。dcl 自体は原稿を書き換えたり提出したりしません。
 
@@ -38,11 +38,27 @@ Windows PowerShell
 
 スクリプトで配置した本体と管理情報だけを削除します。設定、モデル、認証情報は残ります。[PATH 設定、バージョン指定、保存先の変更](SETUP.md)
 
+## すぐ使う
+
+```sh
+dcl                            # ホーム画面。l キーで日本語と英語を切り替え
+dcl draft.txt                  # 気になる部分を前後の文章と一緒に表示
+dcl draft.txt --watch          # 保存後に再検査
+dcl docs/ --summary            # フォルダ全体を一覧
+dcl --staged                   # Git にステージした変更を検査
+dcl diff before.txt after.txt  # 修正前後を比較
+dcl completion install         # Tab 補完を設定。次のシェルから有効
+```
+
+英語で始めるには `dcl --lang en`、設定を直接開くには `dcl tui --lang en` を使います。毎回英語にするには `DCL_LANG=en` を環境変数に設定します。
+
+[原稿の検査・判定基準の提案・補完の使い方](REVIEW.md) · [English quick start](REVIEW.md#english-quick-start) · `dcl help review`
+
 ## ZIP で試す
 
-**[dcl-1.2.0.zip をダウンロード](https://github.com/Aero123421/dcl/releases/download/v1.2.0/dcl-1.2.0.zip)** （3 OS 共通、x64 / ARM64）。GitHub の Source code や git clone から利用する場合は[ビルド手順](BUILD.md)を参照してください。
+**[dcl-1.3.0.zip をダウンロード](https://github.com/Aero123421/dcl/releases/download/v1.3.0/dcl-1.3.0.zip)** （3 OS 共通、x64 / ARM64）。GitHub の Source code や git clone から利用する場合は[ビルド手順](BUILD.md)を参照してください。
 
-ZIP を展開し、`dcl-1.2.0` フォルダで実行します。初回の試用には API キー、追加のモデル、Go、Python、サーバーは不要です。
+ZIP を展開し、`dcl-1.3.0` フォルダで実行します。初回の試用には API キー、追加のモデル、Go、Python、サーバーは不要です。
 
 **macOS と Linux** では同梱のランチャーが CPU を判別します。
 

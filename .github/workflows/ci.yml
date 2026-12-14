@@ -32,6 +32,7 @@ jobs:
           source "$RUNNER_TEMP/qa/bin/activate"
           pip install jsonschema pexpect
           python qa/offline.py
+          python qa/review.py bin/linux-amd64/dcl
           python qa/integration.py
           python qa/tui.py bin/linux-amd64/dcl
           python runtimes/test_decide.py

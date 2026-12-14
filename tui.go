@@ -81,9 +81,9 @@ func (u *tuiSession) choose(title string, list []string, current string) (string
 			u.print("%s %2d  %s", mark, i+1, list[i])
 		}
 		if len(list) > page {
-			u.print("n 次へ    p 前へ    %d / %d", start/page+1, (len(list)+page-1)/page)
+			u.print(tr("n 次へ    p 前へ    %d / %d", "n Next    p Previous    %d / %d"), start/page+1, (len(list)+page-1)/page)
 		}
-		raw, e := u.ask("番号  /  Enterで戻る")
+		raw, e := u.ask(tr("番号  /  Enterで戻る", "Number  /  Enter to return"))
 		if e != nil || raw == "" {
 			return "", e
 		}
@@ -99,7 +99,7 @@ func (u *tuiSession) choose(title string, list []string, current string) (string
 		if e == nil && n > 0 && n <= len(list) {
 			return list[n-1], nil
 		}
-		u.print("一覧の番号を入力してください。")
+		u.print(tr("一覧の番号を入力してください。", "Choose a number from the list."))
 	}
 }
 
@@ -119,10 +119,10 @@ func (u *tuiSession) provider(p *Policy) error {
 	} else if id == "local" {
 		u.print("Local   %s", strings.Join(localModelNames(), " / "))
 	} else {
-		u.print("Cloud   実行時は --allow-cloud が必要です。")
+		u.print(tr("Cloud   実行時は --allow-cloud が必要です。", "Cloud   Requires --allow-cloud when running."))
 	}
 	for {
-		input, e := u.ask("Model [" + model + "]    q 戻る")
+		input, e := u.ask("Model [" + model + tr("]    q 戻る", "]    q Back"))
 		if e != nil || input == "q" {
 			return e
 		}
@@ -130,17 +130,17 @@ func (u *tuiSession) provider(p *Policy) error {
 			input = model
 		}
 		if !providerModelOK(id, input) {
-			u.print("未対応のモデルです。Enterで表示中の候補を使います。")
+			u.print(tr("未対応のモデルです。Enterで表示中の候補を使います。", "Unsupported model. Press Enter to use the suggested model."))
 			continue
 		}
 		if p.ModelDigest != "" && (id != p.Provider || input != p.Model) {
-			u.print("モデルが固定されています。新規ポリシーで選び直してください。")
+			u.print(tr("モデルが固定されています。新規ポリシーで選び直してください。", "Pinned model. Start a new policy to change it."))
 			return nil
 		}
 		if id == "local" && p.ModelDigest == "" {
 			digest, err := localModelDigest(input)
 			if err != nil {
-				u.print("モデルが見つかりません。dcl model list で確認してください。")
+				u.print(tr("モデルが見つかりません。dcl model list で確認してください。", "Model not found. See dcl model list."))
 				continue
 			}
 			p.ModelDigest = digest
@@ -152,7 +152,7 @@ func (u *tuiSession) provider(p *Policy) error {
 
 func (u *tuiSession) cap(title string, current, limit int) (int, error) {
 	for {
-		raw, e := u.ask(fmt.Sprintf("%s  1-%d [%d]    q 戻る", title, limit, current))
+		raw, e := u.ask(fmt.Sprintf(tr("%s  1-%d [%d]    q 戻る", "%s  1-%d [%d]    q Back"), title, limit, current))
 		if e != nil || raw == "q" {
 			return 0, e
 		}
@@ -163,7 +163,7 @@ func (u *tuiSession) cap(title string, current, limit int) (int, error) {
 		if e == nil && v > 0 && v <= limit {
 			return v, nil
 		}
-		u.print("範囲内の整数を入力してください。")
+		u.print(tr("範囲内の整数を入力してください。", "Enter an integer in range."))
 	}
 }
 func (u *tuiSession) credentials(current string) error {
@@ -172,9 +172,9 @@ func (u *tuiSession) credentials(current string) error {
 		return e
 	}
 	u.print("Endpoint   %s", decisionEndpoint(id))
-	u.print("1 状態を確認    2 登録・更新    3 登録を削除")
-	u.print("登録・更新と削除はすぐに反映されます。")
-	answer, e := u.ask("操作  /  Enterで戻る")
+	u.print(tr("1 状態を確認    2 登録・更新    3 登録を削除", "1 Status    2 Save or update    3 Delete"))
+	u.print(tr("登録・更新と削除はすぐに反映されます。", "Saving and deleting take effect immediately."))
+	answer, e := u.ask(tr("操作  /  Enterで戻る", "Action  /  Enter to return"))
 	if e != nil || answer == "" {
 		return e
 	}
@@ -185,20 +185,20 @@ func (u *tuiSession) credentials(current string) error {
 	case "2":
 		action = "login"
 	case "3":
-		answer, e = u.ask(id + " の保存済みキーを削除しますか  [yes/N]")
+		answer, e = u.ask(id + tr(" の保存済みキーを削除しますか  [yes/N]", ": delete the saved key? [yes/N]"))
 		if e != nil || answer != "yes" {
 			return e
 		}
 		action = "logout"
 	default:
-		u.print("操作をキャンセルしました。")
+		u.print(tr("操作をキャンセルしました。", "Cancelled."))
 		return nil
 	}
 	if e := u.auth([]string{action, id}); e != nil {
 		if errors.Is(e, errAuthCancelled) {
 			return io.EOF
 		}
-		u.print("認証操作を完了できませんでした。dcl auth %s %s で確認できます。", action, id)
+		u.print(tr("認証操作を完了できませんでした。dcl auth %s %s で確認できます。", "Credential operation failed. See dcl auth %s %s."), action, id)
 	}
 	return nil
 }
@@ -243,10 +243,10 @@ func tuiSave(dir, name string, p Policy) error {
 }
 func (u *tuiSession) save(p Policy) (string, error) {
 	u.section("Save policy")
-	u.print("現在のフォルダに新しいファイルを作成します。")
-	u.print("プリセットの質問文を含みます。認証情報は含みません。")
+	u.print(tr("現在のフォルダに新しいファイルを作成します。", "Create a new file in this folder."))
+	u.print(tr("プリセットの質問文を含みます。認証情報は含みません。", "Includes prompt text. Credentials are excluded."))
 	for {
-		name, e := u.ask("File [dcl-policy.json]    q 戻る")
+		name, e := u.ask(tr("File [dcl-policy.json]    q 戻る", "File [dcl-policy.json]    q Back"))
 		if e != nil {
 			return "", e
 		}
@@ -260,7 +260,7 @@ func (u *tuiSession) save(p Policy) (string, error) {
 			u.print("%s", e.Error())
 			continue
 		}
-		u.print("保存しました。送信前に実行計画を確認できます。")
+		u.print(tr("保存しました。送信前に実行計画を確認できます。", "Saved. Review the plan before sharing."))
 		ev := ""
 		if p.EvidenceHash != "" {
 			ev = " --evidence facts.json"
@@ -291,14 +291,14 @@ func (u *tuiSession) menu(p *Policy) (string, error) {
 		u.print("3   Format       %s", p.Format)
 		u.print("4   Budget       %d requests / %d questions", p.MaxRequests, p.MaxQuestions)
 		if p.ModelDigest != "" || p.EvidenceHash != "" || p.NumbersHash != "" || p.ProtectedHash != "" {
-			u.print("    固定中      モデル %t  根拠 %t  数値 %t  引用等 %t", p.ModelDigest != "", p.EvidenceHash != "", p.NumbersHash != "", p.ProtectedHash != "")
+			u.print(tr("    固定中      モデル %t  根拠 %t  数値 %t  引用等 %t", "    Pinned   Model %t  Evidence %t  Numbers %t  Markup %t"), p.ModelDigest != "", p.EvidenceHash != "", p.NumbersHash != "", p.ProtectedHash != "")
 		}
-		u.print("5   Credentials  状態・登録・削除")
+		u.print(tr("5   Credentials  状態・登録・削除", "5   Credentials  Status, save, delete"))
 		if isCloud(*p) {
-			u.print("Cloud    実行時に --allow-cloud が必要です。")
+			u.print(tr("Cloud    実行時に --allow-cloud が必要です。", "Cloud    Requires --allow-cloud when running."))
 		}
-		u.print("s   保存して終了    q   保存せず終了")
-		cmd, e := u.ask("選択")
+		u.print(tr("s   保存して終了    q   保存せず終了", "s   Save and exit    q   Discard and exit"))
+		cmd, e := u.ask(tr("選択", "Choose"))
 		if e != nil {
 			return "", e
 		}
@@ -306,7 +306,7 @@ func (u *tuiSession) menu(p *Policy) (string, error) {
 		case "1":
 			names, err := tuiPresets()
 			if err != nil {
-				u.print("登録済みの一覧を読み込めないため、組み込み候補を表示します。")
+				u.print(tr("登録済みの一覧を読み込めないため、組み込み候補を表示します。", "Cannot load registered presets. Showing built-ins."))
 			}
 			name, err := u.choose("Preset", names, p.Preset.Name)
 			if err != nil {
@@ -315,7 +315,7 @@ func (u *tuiSession) menu(p *Policy) (string, error) {
 			if name != "" {
 				preset, err := loadPreset(name)
 				if err != nil {
-					u.print("定義が無効です。dcl preset validate %s", name)
+					u.print(tr("定義が無効です。dcl preset validate %s", "Invalid preset. Run dcl preset validate %s"), name)
 					continue
 				}
 				p.Preset = preset
@@ -368,7 +368,7 @@ func (u *tuiSession) menu(p *Policy) (string, error) {
 		case "q":
 			return "", nil
 		default:
-			u.print("1〜5、s、q のいずれかを選んでください。")
+			u.print(tr("1〜5、s、q のいずれかを選んでください。", "Choose 1–5, s or q."))
 		}
 	}
 }

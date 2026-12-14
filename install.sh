@@ -51,7 +51,7 @@ dcl_setup() (
                 dir=$2; shift 2 ;;
             --version) [ "$#" -ge 2 ] && [ -n "$2" ] || dcl_die 'missing --version value'
                 version=${2#v}; shift 2 ;;
-            -h|--help) echo 'Usage: sh install.sh [install|update|uninstall] [--dir /absolute/bin] [--version 1.2.0]'; exit 0 ;;
+            -h|--help) echo 'Usage: sh install.sh [install|update|uninstall] [--dir /absolute/bin] [--version 1.3.0]'; exit 0 ;;
             *) dcl_die "unknown argument: $1" ;;
         esac
     done

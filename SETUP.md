@@ -29,11 +29,11 @@ dcl version
 
 ### 保存先やバージョンを指定する
 
-スクリプトを保存して中身を確認してから実行することもできます。以下は v1.2.0 を通常と異なる場所に導入する例です。更新・削除時には同じ保存先を指定します。
+スクリプトを保存して中身を確認してから実行することもできます。以下は v1.3.0 を通常と異なる場所に導入する例です。更新・削除時には同じ保存先を指定します。
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Aero123421/dcl/main/install.sh -o install.sh
-sh install.sh --version 1.2.0 --dir "$HOME/bin"
+sh install.sh --version 1.3.0 --dir "$HOME/bin"
 "$HOME/bin/dcl" version
 ```
 
@@ -41,7 +41,7 @@ sh install.sh --version 1.2.0 --dir "$HOME/bin"
 
 ```powershell
 Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/Aero123421/dcl/main/install.ps1 -OutFile install.ps1
-.\install.ps1 -Version 1.2.0 -InstallDir "$HOME\bin"
+.\install.ps1 -Version 1.3.0 -InstallDir "$HOME\bin"
 & "$HOME\bin\dcl.exe" version
 ```
 
@@ -55,7 +55,7 @@ Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/Aero123421/
 
 ## ZIP から実行する
 
-ZIP を展開して `dcl-1.2.0` に移動します。macOS / Linux では `./dcl`、Windows では `.\bin\windows-amd64\dcl.exe` などを使います。インストール先は固定していません。普段使う場合は対象の `bin` 内の実行ファイルを PATH から見える場所に配置できます。`./dcl` は配布フォルダ用のランチャーなので、単体で移動する場合は OS 向けのバイナリを選びます。
+ZIP を展開して `dcl-1.3.0` に移動します。macOS / Linux では `./dcl`、Windows では `.\bin\windows-amd64\dcl.exe` などを使います。インストール先は固定していません。普段使う場合は対象の `bin` 内の実行ファイルを PATH から見える場所に配置できます。`./dcl` は配布フォルダ用のランチャーなので、単体で移動する場合は OS 向けのバイナリを選びます。
 
 | 環境 | 実行ファイル |
 | --- | --- |

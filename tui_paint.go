@@ -142,7 +142,7 @@ func (p screenPaint) tone(s string) lipgloss.Style {
 		return p.danger
 	case "warn":
 		return p.warn
-	case "observe", "登録済み":
+	case "observe", tr("登録済み", "Saved"):
 		return p.ok
 	}
 	return p.info
@@ -150,7 +150,7 @@ func (p screenPaint) tone(s string) lipgloss.Style {
 func (p screenPaint) header(v paintView, wide bool) []string {
 	w := v.Width
 	var tabs []string
-	for i, t := range []string{"1 ルール", "2 ログ", "3 設定"} {
+	for i, t := range []string{tr("1 ルール", "1 Rules"), tr("2 ログ", "2 Log"), tr("3 設定", "3 Settings")} {
 		if i == v.Tab {
 			tabs = append(tabs, p.pill(p.info, t))
 		} else {
@@ -164,23 +164,23 @@ func (p screenPaint) header(v paintView, wide bool) []string {
 	}
 	right := ""
 	if v.Changes > 0 {
-		right = "  " + p.pill(p.warn, fmt.Sprintf("未保存 %d 件", v.Changes))
+		right = "  " + p.pill(p.warn, fmt.Sprintf(tr("未保存 %d 件", "Unsaved %d"), v.Changes))
 	}
 	id := paintClean(v.Provider)
 	tone := p.info
-	if id == "local" || id == "ローカル" || strings.EqualFold(id, "ollama") {
+	if id == "local" || id == tr("ローカル", "Local") || strings.EqualFold(id, "ollama") {
 		tone = p.ok
 	}
 	if id == "local" {
-		id = "ローカル"
+		id = tr("ローカル", "Local")
 	}
 	avail := w - pWidth(left) - pWidth(right) - 3
-	if avail < pWidth(id)+9 && id == "ローカル" {
+	if avail < pWidth(id)+9 && id == tr("ローカル", "Local") {
 		id = "local"
 	}
 	badge := p.pill(tone, pClip(id, avail-2))
 	if pWidth(badge)+7 <= avail {
-		badge = p.muted.Render("適用中 ") + badge
+		badge = p.muted.Render(tr("適用中 ", "Active ")) + badge
 	}
 	right = badge + right
 	if n := w - pWidth(left) - pWidth(right) - 6; n >= 5 && v.Active != "" {
@@ -224,9 +224,9 @@ func (p screenPaint) choices(r paintRow, w int, log bool) string {
 			// A log value consists of the location, score, and action.
 			// Preserve the score and action even when the location is long.
 			parts := strings.Split(value, "   ")
-			if len(parts) == 3 && (parts[2] == "block" || parts[2] == "warn" || parts[2] == "observe" || parts[2] == "該当なし") {
+			if len(parts) == 3 && (parts[2] == "block" || parts[2] == "warn" || parts[2] == "observe" || parts[2] == tr("該当なし", "No matches")) {
 				action := p.pill(p.tone(parts[2]), parts[2])
-				if parts[2] == "該当なし" {
+				if parts[2] == tr("該当なし", "No matches") {
 					action = p.muted.Render(" " + parts[2] + " ")
 				}
 				tail := p.title.Render(parts[1]) + "  " + action
@@ -235,7 +235,7 @@ func (p screenPaint) choices(r paintRow, w int, log bool) string {
 				}
 			}
 		}
-		if value == "登録済み" {
+		if value == tr("登録済み", "Saved") {
 			return p.pill(p.ok, value)
 		}
 		return " " + p.main.Render(pClip(value, w-1))
@@ -277,7 +277,7 @@ func (p screenPaint) row(r paintRow, w int, focus, log bool) string {
 	}
 	tag := ""
 	if r.Changed {
-		tag = p.change.Render(" * 変更")
+		tag = p.change.Render(tr(" * 変更", " * Edited"))
 	}
 	prefix := min(18, max(9, w/4))
 	if len(r.Values) == 0 {
@@ -322,7 +322,7 @@ func (p screenPaint) list(v paintView, w, h int) []string {
 	}
 	view := make([]string, h)
 	if len(lines) == 0 {
-		view[0] = p.muted.Render("  該当する項目はありません")
+		view[0] = p.muted.Render(tr("  該当する項目はありません", "  No matching items"))
 		return view
 	}
 	start := max(0, min(at-h/2, len(lines)-h))
@@ -403,8 +403,8 @@ func (p screenPaint) detail(r paintRow, w, h int, side bool) []string {
 	if side {
 		if r.Changed && r.Previous != "" && len(r.Values) > 0 {
 			out = append(out, "", p.divider(textWidth), "")
-			out = append(out, p.muted.Render("変更前  ")+p.main.Render(paintClean(r.Previous)),
-				p.muted.Render("変更後  ")+p.change.Render(paintClean(r.Values[pIndex(r.Value, len(r.Values))])))
+			out = append(out, p.muted.Render(tr("変更前  ", "Before  "))+p.main.Render(paintClean(r.Previous)),
+				p.muted.Render(tr("変更後  ", "After   "))+p.change.Render(paintClean(r.Values[pIndex(r.Value, len(r.Values))])))
 		}
 		for j := range out {
 			out[j] = " " + out[j]
@@ -498,7 +498,7 @@ func (p screenPaint) overlay(o paintOverlay, w, h int) []string {
 	}
 	for _, l := range lines[start:end] {
 		s := p.main.Render(l.text)
-		if strings.HasPrefix(strings.TrimSpace(l.text), "!") || strings.HasPrefix(l.text, "判定先   ") {
+		if strings.HasPrefix(strings.TrimSpace(l.text), "!") || strings.HasPrefix(l.text, tr("判定先   ", "Provider   ")) {
 			s = p.warning.Render(l.text)
 		}
 		if l.active {
@@ -529,7 +529,7 @@ func paintTUI(v paintView) string {
 		return ""
 	}
 	if w < 40 || h < 10 {
-		return pClip("dcl  画面を広げてください (40x10)", w)
+		return pClip(tr("dcl  画面を広げてください (40x10)", "dcl  Enlarge the terminal (40x10)"), w)
 	}
 	v.Width = w
 	v.Index = pIndex(v.Index, len(v.Rows))

@@ -17,7 +17,7 @@ import (
 	"github.com/charmbracelet/x/term"
 )
 
-const tuiUsage = "dcl tui [--policy FILE] [--report REPORT.json] [--light] [--simple]"
+const tuiUsage = "dcl tui [--lang ja|en] [--policy FILE] [--report REPORT.json] [--light] [--simple]"
 const (
 	tabRules = iota
 	tabLog
@@ -53,7 +53,7 @@ func newTUI(p Policy, dir string) *tuiEditor {
 	var e error
 	m.presets, e = tuiPresets()
 	if e != nil {
-		m.status = "登録済みプリセットを一覧できません。"
+		m.status = tr("登録済みプリセットを一覧できません。", "Cannot list registered presets.")
 	}
 	m.presets = appendUnique(m.presets, p.Preset.Name)
 	m.models = appendUnique(localModelNames(), "builtin")
@@ -81,7 +81,7 @@ func (m *tuiEditor) readLog(path string) error {
 		for _, row := range r.Rows {
 			where := fmt.Sprintf("L%d:%d", row.Line, row.Column)
 			if row.FactID != "" || row.Unit == "fact" {
-				where = "根拠 " + row.ID
+				where = tr("根拠 ", "Fact ") + row.ID
 			}
 			for _, res := range row.Results {
 				if res.Probability == nil || res.Flag == nil {
@@ -106,6 +106,11 @@ func (m *tuiEditor) readLog(path string) error {
 }
 
 func tuiCmd(args []string) error {
+	var langErr error
+	args, langErr = selectLang(args)
+	if langErr != nil {
+		return langErr
+	}
 	f := flag.NewFlagSet("tui", flag.ContinueOnError)
 	f.SetOutput(io.Discard)
 	source := f.String("policy", "", "")
@@ -186,7 +191,7 @@ func tuiCmd(args []string) error {
 	if m.draft.EvidenceHash != "" {
 		ev = " --evidence facts.json"
 	}
-	fmt.Fprintf(os.Stderr, "保存しました。検査計画の確認には以下を使えます。\n  dcl check --dry-run --policy %s%s draft.txt\n", m.saved, ev)
+	fmt.Fprintf(os.Stderr, tr("保存しました。検査計画の確認には以下を使えます。\n  dcl check --dry-run --policy %s%s draft.txt\n", "Saved. Preview the plan with\n  dcl check --dry-run --policy %s%s draft.txt\n"), m.saved, ev)
 	return emit(map[string]any{"file": m.saved, "policy_sha256": m.draft.fingerprint()})
 }
 
@@ -218,7 +223,7 @@ func tuiPct(x float64) string { return strconv.FormatFloat(x*100, 'f', -1, 64) +
 func tuiLabel(id string) string {
 	switch id {
 	case "local":
-		return "ローカル"
+		return tr("ローカル", "Local")
 	case "jev":
 		return "Jev"
 	case "openai":
@@ -242,14 +247,14 @@ func (m *tuiEditor) stage(p Policy) {
 }
 func (m *tuiEditor) undoLast() {
 	if len(m.undo) == 0 {
-		m.status = "取り消せる変更はありません。"
+		m.status = tr("取り消せる変更はありません。", "Nothing to undo.")
 		return
 	}
 	i := len(m.undo) - 1
 	m.draft = m.undo[i]
 	m.undo = m.undo[:i]
 	m.clamp()
-	m.status = "変更を取り消しました。"
+	m.status = tr("変更を取り消しました。", "Change undone.")
 }
 func (m *tuiEditor) choosePreset(name string) {
 	if name == m.draft.Preset.Name {
@@ -261,7 +266,7 @@ func (m *tuiEditor) choosePreset(name string) {
 	} else {
 		preset, e := loadPreset(name)
 		if e != nil {
-			m.status = "プリセットを開けません。dcl preset validate で確認してください。"
+			m.status = tr("プリセットを開けません。dcl preset validate で確認してください。", "Cannot open preset. See dcl preset validate.")
 			return
 		}
 		p.Preset = preset
@@ -278,7 +283,7 @@ func (m *tuiEditor) chooseProvider(prov, model string) {
 	} else if prov == "local" {
 		digest, e := localModelDigest(model)
 		if e != nil {
-			m.status = "モデル情報を取得できません。dcl model list で確認してください。"
+			m.status = tr("モデル情報を取得できません。dcl model list で確認してください。", "Cannot load model details. See dcl model list.")
 			return
 		}
 		p.ModelDigest = digest
@@ -305,15 +310,15 @@ func (m *tuiEditor) changes() []string {
 			lines = append(lines, title+"   "+old+" → "+val)
 		}
 	}
-	add("判定先", tuiLabel(p.Provider), tuiLabel(q.Provider))
-	add("モデル", p.Model, q.Model)
+	add(tr("判定先", "Provider"), tuiLabel(p.Provider), tuiLabel(q.Provider))
+	add(tr("モデル", "Model"), p.Model, q.Model)
 	if p.ModelDigest != "" && q.ModelDigest != p.ModelDigest {
-		lines = append(lines, "旧モデルの固定を引き継ぎません。")
+		lines = append(lines, tr("旧モデルの固定を引き継ぎません。", "Previous model pin removed."))
 	}
-	add("プリセット", p.Preset.Name, q.Preset.Name)
-	add("入力形式", p.Format, q.Format)
-	add("実行上限", strconv.Itoa(p.MaxRequests), strconv.Itoa(q.MaxRequests))
-	add("質問数", strconv.Itoa(p.MaxQuestions), strconv.Itoa(q.MaxQuestions))
+	add(tr("プリセット", "Preset"), p.Preset.Name, q.Preset.Name)
+	add(tr("入力形式", "Format"), p.Format, q.Format)
+	add(tr("実行上限", "Limits"), strconv.Itoa(p.MaxRequests), strconv.Itoa(q.MaxRequests))
+	add(tr("質問数", "Questions"), strconv.Itoa(p.MaxQuestions), strconv.Itoa(q.MaxQuestions))
 	for i, r := range q.Preset.Checks {
 		if p.Preset.Name != q.Preset.Name {
 			lines = append(lines, r.ID+"   "+action(r)+"   "+tuiPct(r.Threshold))
@@ -321,7 +326,7 @@ func (m *tuiEditor) changes() []string {
 		}
 		prev := p.Preset.Checks[i]
 		add(r.ID, action(prev), action(r))
-		add(r.ID+" しきい値", tuiPct(prev.Threshold), tuiPct(r.Threshold))
+		add(r.ID+tr(" しきい値", " threshold"), tuiPct(prev.Threshold), tuiPct(r.Threshold))
 	}
 	return lines
 }

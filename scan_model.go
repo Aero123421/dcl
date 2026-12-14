@@ -71,6 +71,9 @@ func scanWithModel(ctx context.Context, src string, index *scanIndex, regions []
 			if nextText >= w.hi {
 				continue
 			}
+			if !touches(segRange{region.lo + w.lo, region.lo + w.hi}, o.changes) {
+				continue
+			}
 			plan.Initial++
 			if plan.Initial <= o.maxQ {
 				roots = append(roots, scanTarget{segRange{region.lo + w.lo, region.lo + w.hi}, region})
@@ -81,7 +84,28 @@ func scanWithModel(ctx context.Context, src string, index *scanIndex, regions []
 	if o.provider == "local" {
 		requests = 0
 	}
-	if plan.Initial > o.maxQ || requests > o.maxR {
+	if !o.dry {
+		if err := bindLocal(&p); err != nil {
+			return err
+		}
+		o.digest = p.ModelDigest
+	}
+	if o.state != nil && !o.dry {
+		missing := 0
+		for _, t := range roots {
+			body, _, err := scanBody(src, index, t, o)
+			if err != nil {
+				return err
+			}
+			if _, _, ok := cachedScore(o, body); !ok {
+				missing++
+			}
+		}
+		if plan.Initial <= o.maxQ && (missing > o.maxQ || o.provider != "local" && missing > o.maxR) {
+			return budgetError(missing, missing, o.maxQ, o.maxR)
+		}
+	}
+	if plan.Initial > o.maxQ || (o.state == nil || o.dry) && requests > o.maxR {
 		return budgetError(plan.Initial, requests, o.maxQ, o.maxR)
 	}
 	// Validate every initial payload before opening a model or sending anything.
@@ -100,9 +124,7 @@ func scanWithModel(ctx context.Context, src string, index *scanIndex, regions []
 	if o.dry {
 		return nil
 	}
-	if err := bindLocal(&p); err != nil {
-		return err
-	}
+
 	var judge scanJudge
 	if o.provider == "local" {
 		session, closeModel, err := withLocalSession(ctx, p)
@@ -115,7 +137,8 @@ func scanWithModel(ctx context.Context, src string, index *scanIndex, regions []
 			return runtimeFailure("model_load")
 		}
 		judge = func(body []byte) (float64, error) {
-			scores, _, err := worker.decide(session, batch{body: body})
+			scores, u, err := worker.decide(session, batch{body: body})
+			o.state.usage(u)
 			return scores["slop"], err
 		}
 		err = scanRounds(src, index, roots, o, r, judge)
@@ -141,6 +164,7 @@ func scanWithModel(ctx context.Context, src string, index *scanIndex, regions []
 			return 0, fault("model_drift", "provider", "model changed during scan")
 		}
 		actual = u.Model
+		o.state.usage(u)
 		return scores["slop"], nil
 	}
 	return scanRounds(src, index, roots, o, r, judge)
@@ -155,7 +179,23 @@ func scanRounds(src string, index *scanIndex, round []scanTarget, o scanOptions,
 	}
 	var matches []scanFinding
 	for len(round) > 0 {
-		if r.Questions+len(round) > o.maxQ || o.provider != "local" && r.Requests+len(round) > o.maxR {
+		need := len(round)
+		if o.state != nil {
+			o.state.total += len(round)
+			o.state.tick(false)
+			if len(o.state.cache) != 0 {
+				for _, t := range round {
+					body, _, err := scanBody(src, index, t, o)
+					if err != nil {
+						return err
+					}
+					if _, _, ok := cachedScore(o, body); ok {
+						need--
+					}
+				}
+			}
+		}
+		if r.Questions+need > o.maxQ || o.provider != "local" && r.Requests+need > o.maxR {
 			r.Reason = "refinement_budget"
 			break
 		}
@@ -165,22 +205,34 @@ func scanRounds(src string, index *scanIndex, round []scanTarget, o scanOptions,
 			if err != nil {
 				return err
 			}
-			if o.provider != "local" && r.BodyBytes+size > planBytes {
-				r.Reason = "payload_limit"
-				next = nil
-				break
+			key, score, ok := cachedScore(o, body)
+			if ok {
+				o.state.reused++
+			} else {
+				if o.provider != "local" && r.BodyBytes+size > planBytes {
+					r.Reason = "payload_limit"
+					next = nil
+					break
+				}
+				score, err = judge(body)
+				if err != nil {
+					return err
+				}
+				if !(score >= 0 && score <= 1) {
+					return errors.New("invalid scan result")
+				}
+				r.Questions++
+				if o.provider != "local" {
+					r.Requests++
+					r.BodyBytes += size
+				}
+				if err := o.state.remember(key, score); err != nil {
+					return err
+				}
 			}
-			score, err := judge(body)
-			if err != nil {
-				return err
-			}
-			if !(score >= 0 && score <= 1) {
-				return errors.New("invalid scan result")
-			}
-			r.Questions++
-			if o.provider != "local" {
-				r.Requests++
-				r.BodyBytes += size
+			if o.state != nil {
+				o.state.done++
+				o.state.tick(false)
 			}
 			if score >= o.threshold {
 				matches = append(matches, scanFinding{scanLocation: index.location(t.area.lo, t.area.hi), Score: score})
@@ -190,7 +242,7 @@ func scanRounds(src string, index *scanIndex, round []scanTarget, o scanOptions,
 			}
 			for _, child := range scanChildren(src[t.area.lo:t.area.hi], o.minimum) {
 				area := segRange{t.area.lo + child.lo, t.area.lo + child.hi}
-				if !seen[area] && strings.TrimSpace(src[area.lo:area.hi]) != "" {
+				if touches(area, o.changes) && !seen[area] && strings.TrimSpace(src[area.lo:area.hi]) != "" {
 					seen[area] = true
 					next = append(next, scanTarget{area, t.region})
 				}

@@ -76,7 +76,7 @@ class Mock(BaseHTTPRequestHandler):
 with HTTPServer(('127.0.0.1',11434),Mock) as server:
  thread=threading.Thread(target=server.serve_forever,daemon=True)
  thread.start()
- assert run('version')['cli']=='1.2.0'
+ assert run('version')['cli']=='1.3.0'
  assert run('capabilities','--json')['report_version']==2
  assert 'template' in run('help','--json')
  for name in ['evidence','check','eval','gate']:
@@ -181,6 +181,15 @@ with HTTPServer(('127.0.0.1',11434),Mock) as server:
  for s in scan_inputs:
   assert len(s['before'])<=12 and len(s['after'])<=12
   assert s['before']+s['target']+s['after'] in sample
+ direct=[*scan[1:], '--local','--max-requests','100','-']
+ first=run(*direct,stdin=sample.encode(),code=1)
+ prev=len(calls)
+ resumed=run(*direct,'--resume',stdin=sample.encode(),code=1)
+ assert resumed['findings']==first['findings'] and resumed['reused']>0 and len(calls)==prev
+ assert resumed['requests']==0
+ assert 'original options' in run('--resume',code=2)['message']
+ advice=run('--suggest','--prompt','duplicate wording','--local')
+ assert advice['method']=='decision_model' and len(calls)==prev+1
  server.shutdown()
 tty=pexpect.spawn(dcl,['tui','--simple'],env=env,cwd=str(work),encoding='utf8',timeout=10)
 tty.expect('選択')

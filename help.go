@@ -9,7 +9,14 @@ import (
 
 const usage = `dcl  /  ` + cliVersion + `   decision checks for writing agents
 
-  dcl tui [--policy FILE] [--report FILE] [--light | --simple]
+  dcl [--lang ja|en]              home screen
+  dcl FILE... | - [--watch] [--summary | --json | --html | --quiet]
+  dcl --staged | --changed | --since REV
+  dcl init | completion install | completion uninstall
+  dcl diff OLD NEW
+  dcl help review                 everyday workflow and model options
+
+  dcl tui [--lang ja|en] [--policy FILE] [--report FILE] [--light | --simple]
   dcl scan [--text] [--json] FILE|-   locate passages, including unpunctuated prose
   dcl check --offline --text examples/before.txt
   dcl model list | install laya | add NAME ... | inspect NAME [--verify]
@@ -32,7 +39,7 @@ const usage = `dcl  /  ` + cliVersion + `   decision checks for writing agents
   dcl providers | doctor [--local] | auth status | version
   ` + authHelp + `
 
-Put flags before FILE. Use - for a draft on stdin. JSON by default except scan (use --json).
+Direct review accepts flags anywhere. For scan, check and gate put flags before FILE.
 0 pass or plan, 1 revise or failed eval target, 2 incomplete or error.
 Only a successful live gate is a final audit. Run dcl help check for options.`
 
@@ -109,6 +116,8 @@ func topicHelp(args []string) error {
 	}
 	var body string
 	switch args[0] {
+	case "review", "init", "completion":
+		body = reviewHelp
 	case "scan":
 		body = helpScan
 	case "session":
@@ -131,7 +140,7 @@ func topicHelp(args []string) error {
 	case "eval", "benchmark":
 		body = evalHelp()
 	case "diff":
-		body = diffSyntax
+		body = "dcl diff OLD NEW [--json] [--drafts]\n" + diffSyntax
 	case "usage":
 		body = usageSyntax
 	case "auth":
@@ -147,3 +156,39 @@ func topicHelp(args []string) error {
 	_, e := fmt.Fprintln(os.Stdout, body)
 	return e
 }
+
+const reviewHelp = `# dcl review
+
+    dcl [--lang en|ja]                  interactive home, l toggles language
+    dcl FILE... [options]               flags can appear before or after paths
+    dcl -                               review UTF-8 text from stdin
+    dcl docs/ --watch                   rerun on save, Ctrl+C stops
+    dcl --staged | --changed | --since REV
+    dcl diff OLD NEW [--json]           compare built-in findings
+    dcl init                            create .dcl.json without overwriting
+    dcl completion [install|uninstall] [bash|zsh|fish|powershell]
+
+    --json                 machine output, add --text to include matched text
+    --html                 standalone report including the full text on stdout
+    --summary              omit individual findings
+    --quiet, -q            exit status only, errors still go to stderr
+    --progress             counts, elapsed time and ETA on stderr
+    --input-per-million N --output-per-million N   USD rates for known usage
+    --no-config            skip project settings
+    --prompt QUESTION      yes means flag, requires a decision model
+    --prompt-file PATH     read the question from a UTF-8 file
+    --preset NAME, -p NAME use each preset question with a decision model
+    --suggest              propose settings for a criterion without reading drafts
+    --resume               reuse matching model answers in this working directory
+    --dry-run              preview files and budgets without inference
+    --confirm-files SHA256 confirm a cloud batch after preview, with --allow-cloud
+
+    dcl --suggest --prompt "empty praise"
+    dcl --suggest --prompt "empty praise" --model laya
+    dcl draft.txt --model laya --prompt "Does the target contain empty praise?"
+
+Default suggestions use templates. Specifying a model runs three yes/no
+questions about your criterion. Review settings before applying them.
+See dcl help scan for model, context, budget and refinement options.
+Use -- before filenames starting with a dash, or ./ for a command name.
+The terminal shows excerpts. Only gate can perform a pinned final audit.`
