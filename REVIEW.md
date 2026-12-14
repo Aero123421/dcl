@@ -38,9 +38,12 @@ dcl init
 dcl --suggest --prompt '前後の段落で数値が矛盾している'
 dcl model install laya
 dcl --suggest --model laya --prompt '根拠のない称賛'
+dcl draft.txt "根拠のない称賛があるか？" --model laya
 dcl draft.txt --model laya --prompt '対象部分に根拠のない称賛がありますか？'
 dcl draft.txt --model laya --prompt-file dcl-question.txt --resume
 ```
+
+原稿または `-` の直後に短い判定基準を書けます。実在するファイルは常にファイルとして扱います。空白・ひらがな・疑問符のいずれかを含み、拡張子やパス区切りを含まない未存在の第2引数を質問に変換します。曖昧な場合は質問に `--prompt`、ファイル一覧の前に `--` を付けてください。独自の判定にはモデルが必要です。
 
 `--suggest` 単独の提案は定型処理です。判定モデルを指定すると、判定基準についての 3 問の回答から、読む範囲としきい値の候補を選びます。質問文は入力とテンプレートから作ります。原稿は読みません。採用前に要修正例と問題のない例の両方で確認してください。外部の執筆 AI が複数のルールや評価用の例を設計する手順は `dcl help preset --lang ja` で読めます。
 

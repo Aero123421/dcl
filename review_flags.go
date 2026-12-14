@@ -6,9 +6,11 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 const topCommands = "scan check tui init completion diff preset model policy gate eval benchmark usage auth doctor providers version help capabilities schema demo session setup"
@@ -83,9 +85,11 @@ func reviewFlags(args []string) (scanOptions, viewFlags, []string, error) {
 			opts["--"+k] = fmt.Sprint(x)
 		}
 	}
+	literalPaths := false
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		if a == "--" {
+			literalPaths = true
 			paths = append(paths, args[i+1:]...)
 			break
 		}
@@ -162,6 +166,12 @@ func reviewFlags(args []string) (scanOptions, viewFlags, []string, error) {
 			return fail("unknown option " + a + ", see dcl help")
 		}
 	}
+	// The shell discards quoting. Only infer a criterion when the second
+	// argument is prose and cannot be an existing path.
+	if !literalPaths && len(paths) == 2 && opts["--prompt"] == "" && opts["--prompt-file"] == "" && opts["--preset"] == "" && positionalCriterion(paths[0], paths[1]) {
+		opts["--prompt"] = criterionQuestion(paths[1])
+		paths = paths[:1]
+	}
 	if name := opts["--preset"]; name != "" {
 		v.preset = name
 		delete(opts, "--preset")
@@ -174,7 +184,7 @@ func reviewFlags(args []string) (scanOptions, viewFlags, []string, error) {
 			} else if v.plan || slices.Contains(flags, "--dry-run") {
 				opts["--model"] = "laya"
 			} else {
-				return fail("choose --model NAME for custom questions (dcl model install laya), or preview with --suggest")
+				return fail(tr("独自の判定にはモデルが必要です。dcl model install laya で導入するか、質問を省いて組み込み検査を実行してください。", "choose --model NAME for custom questions (dcl model install laya), or preview with --suggest"))
 			}
 		}
 	}
@@ -198,4 +208,21 @@ func reviewFlags(args []string) (scanOptions, viewFlags, []string, error) {
 		return fail("watch requires local files and local execution")
 	}
 	return o, v, paths, nil
+}
+
+func positionalCriterion(source, candidate string) bool {
+	if source != "-" {
+		st, err := os.Stat(source)
+		if err != nil || !st.Mode().IsRegular() {
+			return false
+		}
+	}
+	// Windows rejects question marks in filenames before checking existence.
+	if _, err := os.Lstat(candidate); !os.IsNotExist(err) && !(runtime.GOOS == "windows" && strings.Contains(candidate, "?")) {
+		return false
+	}
+	if strings.ContainsAny(candidate, "/\\") || filepath.Ext(candidate) != "" || strings.TrimSpace(candidate) == "" {
+		return false
+	}
+	return strings.ContainsAny(candidate, " 　?？") || strings.IndexFunc(candidate, func(r rune) bool { return unicode.In(r, unicode.Hiragana) }) >= 0
 }

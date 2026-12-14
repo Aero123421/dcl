@@ -1,4 +1,4 @@
-# dcl 1.3.0
+# dcl 1.3.1
 
 日本語・英語の原稿から、見直したい箇所とその位置を返す Go 製の文章リンターです。人は設定を選び、執筆用の AI は JSON を読んで原稿を直し、同じ条件で再検査できます。dcl 自体は原稿を書き換えたり提出したりしません。
 
@@ -56,9 +56,9 @@ dcl completion install         # Tab 補完を設定。次のシェルから有�
 
 ## ZIP で試す
 
-**[dcl-1.3.0.zip をダウンロード](https://github.com/Aero123421/dcl/releases/download/v1.3.0/dcl-1.3.0.zip)** （3 OS 共通、x64 / ARM64）。GitHub の Source code や git clone から利用する場合は[ビルド手順](BUILD.md)を参照してください。
+**[dcl-1.3.1.zip をダウンロード](https://github.com/Aero123421/dcl/releases/download/v1.3.1/dcl-1.3.1.zip)** （3 OS 共通、x64 / ARM64）。GitHub の Source code や git clone から利用する場合は[ビルド手順](BUILD.md)を参照してください。
 
-ZIP を展開し、`dcl-1.3.0` フォルダで実行します。初回の試用には API キー、追加のモデル、Go、Python、サーバーは不要です。
+ZIP を展開し、`dcl-1.3.1` フォルダで実行します。初回の試用には API キー、追加のモデル、Go、Python、サーバーは不要です。
 
 **macOS と Linux** では同梱のランチャーが CPU を判別します。
 

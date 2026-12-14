@@ -97,7 +97,16 @@ func suggestScan(o scanOptions, v viewFlags) (int, error) {
 	if precise {
 		o.threshold = max(o.threshold, .9)
 	}
-	question := strings.TrimSpace(o.prompt)
+	question := criterionQuestion(o.prompt)
+	settings := map[string]any{"prompt": question, "window": o.size, "step": o.step, "min-window": o.minimum, "context": o.context, "threshold": o.threshold, "refine": o.refine}
+	if o.provider == "local" {
+		settings["model"] = o.model
+	}
+	return 0, emit(map[string]any{"method": method, "scope": scope, "model": o.model, "provider": o.provider, "settings": settings, "validation": "untested, compare positive and negative examples before adoption"})
+}
+
+func criterionQuestion(prompt string) string {
+	question := strings.TrimSpace(prompt)
 	if !strings.HasSuffix(question, "?") && !strings.HasSuffix(question, "？") {
 		template := "Does the target exhibit this issue: %s? Answer yes only for a concrete instance in the target."
 		if strings.IndexFunc(question, func(r rune) bool { return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana) }) >= 0 {
@@ -107,9 +116,5 @@ func suggestScan(o scanOptions, v viewFlags) (int, error) {
 			question = candidate
 		}
 	}
-	settings := map[string]any{"prompt": question, "window": o.size, "step": o.step, "min-window": o.minimum, "context": o.context, "threshold": o.threshold, "refine": o.refine}
-	if o.provider == "local" {
-		settings["model"] = o.model
-	}
-	return 0, emit(map[string]any{"method": method, "scope": scope, "model": o.model, "provider": o.provider, "settings": settings, "validation": "untested, compare positive and negative examples before adoption"})
+	return question
 }

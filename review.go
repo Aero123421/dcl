@@ -109,7 +109,7 @@ func reviewCmd(args []string) (int, error) {
 		// Never persist a prompt, a permission to transmit, or stdin.
 		if !v.resume {
 			save := args
-			if slices.Contains(paths, "-") {
+			if slices.Contains(paths, "-") || o.prompt != scanQuestion {
 				save = nil
 			}
 			for _, a := range args {

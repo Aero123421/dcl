@@ -160,6 +160,7 @@ func topicHelp(args []string) error {
 const reviewHelp = `# dcl review
 
     dcl [--lang en|ja]                  interactive home, l toggles language
+    dcl FILE "review criterion"         shorthand for a model question
     dcl FILE... [options]               flags can appear before or after paths
     dcl -                               review UTF-8 text from stdin
     dcl docs/ --watch                   rerun on save, Ctrl+C stops

@@ -76,7 +76,7 @@ class Mock(BaseHTTPRequestHandler):
 with HTTPServer(('127.0.0.1',11434),Mock) as server:
  thread=threading.Thread(target=server.serve_forever,daemon=True)
  thread.start()
- assert run('version')['cli']=='1.3.0'
+ assert run('version')['cli']=='1.3.1'
  assert run('capabilities','--json')['report_version']==2
  assert 'template' in run('help','--json')
  for name in ['evidence','check','eval','gate']:
