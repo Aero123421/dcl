@@ -12,7 +12,7 @@ import (
 )
 
 // The CLI version can change independently of the pinned evaluation engine.
-const cliVersion = "1.1.0"
+const cliVersion = "1.1.1"
 const (
 	presetLimit = 48 << 10
 	maxLabel    = 72

@@ -1,0 +1,37 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - run: go vet -mod=vendor ./...
+      - run: go test -mod=vendor ./...
+      - shell: bash
+        run: |
+          go build -mod=vendor -o dcl-local.exe .
+          ./dcl-local.exe version
+          ./dcl-local.exe check --offline examples/after.txt
+      - if: runner.os == 'Linux'
+        run: |
+          go test -mod=vendor -race ./...
+          mkdir -p bin/linux-amd64
+          cp dcl-local.exe bin/linux-amd64/dcl
+          python3 -m venv "$RUNNER_TEMP/qa"
+          source "$RUNNER_TEMP/qa/bin/activate"
+          pip install jsonschema pexpect
+          python qa/offline.py
+          python qa/integration.py
+          python qa/tui.py bin/linux-amd64/dcl
+          python runtimes/test_decide.py

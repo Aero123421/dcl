@@ -1,0 +1,6 @@
+/bin/
+/SHA256SUMS
+/dist/
+/dcl-local*
+__pycache__/
+.DS_Store
