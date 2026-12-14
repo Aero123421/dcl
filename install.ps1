@@ -13,6 +13,17 @@ $InstallDir = [IO.Path]::GetFullPath($InstallDir)
 $bin = Join-Path $InstallDir 'dcl.exe'
 $receipt = Join-Path $InstallDir '.dcl-install.sha256'
 
+function Get-DclDigest([string]$Path) {
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { return [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') }
+        finally { $sha.Dispose() }
+    } finally {
+        $stream.Dispose()
+    }
+}
+
 function Confirm-DclOwnership {
     foreach ($path in @($bin, $receipt)) {
         if (Test-Path -LiteralPath $path) {
@@ -24,7 +35,7 @@ function Confirm-DclOwnership {
     }
     if ([IO.File]::Exists($bin)) {
         if (-not [IO.File]::Exists($receipt)) { throw "$bin is not managed by this installer." }
-        $actual = (Get-FileHash -LiteralPath $bin -Algorithm SHA256).Hash
+        $actual = (Get-DclDigest $bin)
         if ([IO.File]::ReadAllText($receipt).Trim() -ne "dcl $actual") {
             throw "$bin has changed. Leaving it untouched."
         }
@@ -73,7 +84,7 @@ try {
     $parts = [IO.File]::ReadAllText($checksum).Trim() -split '\s+'
     if ($parts.Length -ne 2 -or $parts[1] -ne "$root.zip") { throw 'Invalid checksum file.' }
     Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip
-    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $parts[0]) {
+    if ((Get-DclDigest $zip) -ne $parts[0]) {
         throw 'Archive SHA-256 mismatch.'
     }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -85,7 +96,7 @@ try {
     } finally {
         $archive.Dispose()
     }
-    $digest = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+    $digest = (Get-DclDigest $exe)
     [IO.File]::WriteAllText($newReceipt, "dcl $digest")
     Confirm-DclOwnership
     if ([IO.File]::Exists($bin)) {
