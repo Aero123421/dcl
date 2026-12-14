@@ -16,7 +16,7 @@ const usage = `dcl  /  ` + cliVersion + `   decision checks for writing agents
   dcl diff OLD NEW
   dcl help review                 everyday workflow and model options
 
-  dcl tui [--lang ja|en] [--policy FILE] [--report FILE] [--light | --simple]
+  dcl tui [--keys] [--lang ja|en] [--policy FILE] [--report FILE] [--light | --simple]
   dcl scan [--text] [--json] FILE|-   locate passages, including unpunctuated prose
   dcl check --offline --text examples/before.txt
   dcl model list | install laya | add NAME ... | inspect NAME [--verify]
@@ -125,7 +125,7 @@ func topicHelp(args []string) error {
 	case "model":
 		body = "dcl model list | install laya | inspect NAME [--verify] | add NAME --runtime mlx|liblayax --path DIR [--library FILE] [--python PATH] | remove NAME --yes\nSee dcl model help. Only install downloads files."
 	case "tui", "setup":
-		body = tuiUsage + "\n1 rules, 2 log, 3 settings. Up/down to move. Left/right to adjust. s review, u undo, q quit, ? help. Cloud changes require y. Saving creates a new file."
+		body = tuiUsage + "\n1 rules, 2 log, 3 settings. Up/down to move. Left/right to adjust. a API keys, s review, u undo, q quit, ? help. s then Enter saves a local file without sending any text."
 	case "check":
 		body = helpCheck
 	case "policy", "gate":
@@ -182,7 +182,8 @@ const reviewHelp = `# dcl review
     --suggest              propose settings for a criterion without reading drafts
     --resume               reuse matching model answers in this working directory
     --dry-run              preview files and budgets without inference
-    --confirm-files SHA256 confirm a cloud batch after preview, with --allow-cloud
+    --confirm-files SHA256 approve a batch in scripts after --dry-run. Interactive
+                           batches with --allow-cloud offer a one-time prompt.
 
     dcl --suggest --prompt "empty praise"
     dcl --suggest --prompt "empty praise" --model laya

@@ -20,7 +20,7 @@ func completions(args []string) []string {
 	}
 	switch prev {
 	case "tui":
-		return strings.Fields("--policy --report --lang --simple --light")
+		return strings.Fields("--keys --policy --report --lang --simple --light")
 	case "--model", "--profile":
 		return append(localModelNames(), "nimble", "tev1", "clef", "clef-flash", "jev-latest", "gemini-decision-1", "gpt-6-luna")
 	case "--provider":

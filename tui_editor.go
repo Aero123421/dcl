@@ -17,7 +17,7 @@ import (
 	"github.com/charmbracelet/x/term"
 )
 
-const tuiUsage = "dcl tui [--lang ja|en] [--policy FILE] [--report REPORT.json] [--light] [--simple]"
+const tuiUsage = "dcl tui [--keys] [--lang ja|en] [--policy FILE] [--report REPORT.json] [--light] [--simple]"
 const (
 	tabRules = iota
 	tabLog
@@ -36,6 +36,10 @@ type tuiEditor struct {
 	log                                         []tuiLog
 	logTitle                                    string
 	keyStates                                   map[string]string
+	keys                                        keyManager
+	expanded                                    bool
+	folder, suggested, lastOp                   string
+	keysFromPicker                              bool
 }
 
 type tuiLog struct {
@@ -49,7 +53,7 @@ func tuiCopy(p Policy) Policy {
 }
 
 func newTUI(p Policy, dir string) *tuiEditor {
-	m := &tuiEditor{base: tuiCopy(p), draft: tuiCopy(p), tab: tabSettings, dir: dir, width: 80, height: 24, keyStates: map[string]string{}}
+	m := &tuiEditor{keys: keyManager{creds: nativeCredentials()}, base: tuiCopy(p), draft: tuiCopy(p), tab: tabSettings, dir: dir, width: 80, height: 24, keyStates: map[string]string{}}
 	var e error
 	m.presets, e = tuiPresets()
 	if e != nil {
@@ -116,6 +120,7 @@ func tuiCmd(args []string) error {
 	source := f.String("policy", "", "")
 	report := f.String("report", "", "")
 	light := f.Bool("light", false, "")
+	keys := f.Bool("keys", false, "")
 	simple := f.Bool("simple", false, "")
 	if e := f.Parse(args); errors.Is(e, flag.ErrHelp) {
 		_, err := fmt.Fprintln(os.Stdout, tuiUsage)
@@ -137,6 +142,9 @@ func tuiCmd(args []string) error {
 	}
 	if !term.IsTerminal(os.Stdin.Fd()) || !term.IsTerminal(os.Stderr.Fd()) {
 		return errors.New("tui needs a terminal on stdin and stderr, use dcl policy for automation")
+	}
+	if *keys && (*simple || *report != "") {
+		return errors.New("--keys opens the full-screen settings editor")
 	}
 	if *simple && *report != "" {
 		return errors.New("--report requires the full-screen TUI")
@@ -172,6 +180,10 @@ func tuiCmd(args []string) error {
 		return emit(map[string]any{"file": name, "policy_sha256": pol.fingerprint()})
 	}
 	m := newTUI(pol, ".")
+	defer m.keys.wipe()
+	if *keys {
+		m.openKeys()
+	}
 	m.light = *light
 	m.plain = noColor
 	if *report != "" {
@@ -191,7 +203,20 @@ func tuiCmd(args []string) error {
 	if m.draft.EvidenceHash != "" {
 		ev = " --evidence facts.json"
 	}
-	fmt.Fprintf(os.Stderr, tr("保存しました。検査計画の確認には以下を使えます。\n  dcl check --dry-run --policy %s%s draft.txt\n", "Saved. Preview the plan with\n  dcl check --dry-run --policy %s%s draft.txt\n"), m.saved, ev)
+	mode := "--offline"
+	if isCloud(m.draft) {
+		mode = "--allow-cloud"
+	} else if m.draft.Provider == "ollama" {
+		mode = "--local"
+	}
+	fmt.Fprintf(os.Stderr, tr("保存しました  %s  ·  %s\n検査計画の確認（送信なし）\n", "Saved  %s  ·  %s\nPreview without sending text\n"), m.saved, tuiLabel(m.draft.Provider))
+	fmt.Fprintf(os.Stderr, "  dcl check --dry-run --policy %s%s draft.txt\n", m.saved, ev)
+	if isCloud(m.draft) {
+		fmt.Fprintln(os.Stderr, tr("原稿を送信して検査", "Send the draft for review"))
+	} else {
+		fmt.Fprintln(os.Stderr, tr("この端末で検査", "Review locally"))
+	}
+	fmt.Fprintf(os.Stderr, "  dcl check %s --policy %s%s draft.txt\n", mode, m.saved, ev)
 	return emit(map[string]any{"file": m.saved, "policy_sha256": m.draft.fingerprint()})
 }
 
@@ -199,6 +224,9 @@ func (m *tuiEditor) Init() tea.Cmd { return nil }
 func (m *tuiEditor) View() tea.View {
 	v := tea.NewView(paintTUI(m.snapshot()))
 	v.AltScreen = true
+	if mouseEnabled() {
+		v.MouseMode = tea.MouseModeCellMotion
+	}
 	return v
 }
 
@@ -333,17 +361,50 @@ func (m *tuiEditor) changes() []string {
 
 func (m *tuiEditor) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch ev := msg.(type) {
+	case tea.MouseClickMsg:
+		if ev.Button == tea.MouseLeft {
+			return m, m.click(ev.X, ev.Y)
+		}
+	case tea.MouseWheelMsg:
+		if m.modal != "secret" && !m.typing {
+			if ev.Button == tea.MouseWheelDown {
+				return m, m.key("down", "")
+			}
+			if ev.Button == tea.MouseWheelUp {
+				return m, m.key("up", "")
+			}
+		}
 	case tea.WindowSizeMsg:
 		m.width, m.height = ev.Width, ev.Height
+	case tea.PasteMsg:
+		if m.width >= 40 && m.height >= 10 {
+			if m.modal == "providers" {
+				m.enterKey(keyProviders[m.index])
+			}
+			if m.modal == "auth" {
+				m.enterKey(m.keys.target)
+			}
+			if m.modal == "secret" {
+				m.appendSecret(ev.Content, true)
+			}
+		}
 	case tuiAuthResult:
 		m.modal = ""
-		if ev.cancelled {
-			return m, tea.Quit
+
+		if m.lastOp == "login" || m.lastOp == "logout" {
+			m.modal = "keyResult"
+			m.keys.message = ev.status
+			m.keys.failed = m.lastOp == "login" && ev.failed
+		} else {
+			m.status = ev.status
+			if m.keysFromPicker {
+				m.openKeys()
+				m.index = max(0, slices.Index(keyProviders, ev.provider))
+			}
 		}
-		m.status = ev.status
 		m.keyStates[ev.provider] = ev.state
 	case tea.KeyPressMsg:
-		if ev.Key().IsRepeat && !slices.Contains([]string{"down", "up", "j", "k", "pgdown", "pgup", "backspace"}, ev.String()) {
+		if m.modal != "secret" && ev.Key().IsRepeat && !slices.Contains([]string{"down", "up", "j", "k", "pgdown", "pgup", "backspace"}, ev.String()) {
 			break
 		}
 		return m, m.key(ev.String(), ev.Text)

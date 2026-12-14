@@ -62,7 +62,7 @@ dcl docs/ --provider openai --max-requests 100 --dry-run
 dcl docs/ --provider openai --max-requests 100 --allow-cloud --confirm-files SHA256
 ```
 
-一覧を確認してから SHA256 をプレビューの値に置き換えます。複数ファイル、ディレクトリ、Git 指定では確認値が必要です。パス、内容、モデル、質問などが変わると再確認になります。単一ファイルもクラウドへの送信には `--allow-cloud` が必要です。
+対話端末での一括検査は `dcl docs/ --provider openai --max-requests 100 --allow-cloud` で、送信先・対象ファイル・リクエスト上限を表示します。`y` で今回の送信だけを許可し、Enter で中止します。CI、パイプ、JSON・HTML・静かな出力では上の2コマンドを使い、一覧を確認してから SHA256 をプレビューの値に置き換えます。パス、内容、モデル、質問などが変わると再確認になります。単一ファイルもクラウドへの送信には `--allow-cloud` が必要です。
 
 ## Tab 補完
 

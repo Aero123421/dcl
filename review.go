@@ -93,10 +93,10 @@ func reviewCmd(args []string) (int, error) {
 		return 2, e
 	}
 	selection := ""
-	if isCloud(Policy{Provider: o.provider}) && (len(initial) != 1 || v.staged || v.changed || v.since != "" || len(paths) != 1 || initial[0].path != paths[0] || v.confirm != "") {
+	if len(initial) > 0 && isCloud(Policy{Provider: o.provider}) && (len(initial) != 1 || v.staged || v.changed || v.since != "" || len(paths) != 1 || initial[0].path != paths[0] || v.confirm != "") {
 		selection = selectionID(initial, o, rules)
-		if !o.dry && v.confirm != selection {
-			return 2, errors.New("cloud batch requires --dry-run first, then --allow-cloud --confirm-files SHA256 for the same selection, or use one explicit file")
+		if err := approveBatch(o, v, paths, initial, selection); err != nil {
+			return 2, err
 		}
 	}
 	s := &reviewState{cache: map[string]float64{}, inRate: v.inRate, outRate: v.outRate}

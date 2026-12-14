@@ -46,18 +46,33 @@ with tempfile.TemporaryDirectory() as root:
     t.send("It is worth noting that we waited.\x03")
     assert "Findings" not in finish(t)
 
-    # Staging a change does not switch the saved profile. Enter alone
-    # does not confirm changing a destination to a cloud service.
+    # Bracketed paste is masked, and cancellation never opens the vault.
+    import io
+    t = spawn("--lang","en","--keys")
+    trace=io.StringIO()
+    t.logfile_read=trace
+    t.expect("Manage API keys")
+    t.send("\r")
+    t.expect("Paste your API key")
+    marker="dummy-test-only-value"
+    t.send("\x1b[200~"+marker+"\x1b[201~")
+    t.expect("characters")
+    t.send("\x03")
+    t.expect("Manage API keys")
+    t.send("\x1b")
+    t.expect("Provider")
+    t.send("q")
+    finish(t)
+    assert marker not in trace.getvalue()
+
+    # Save a cloud policy locally, with no credentials or transmission.
     t = spawn()
     t.expect("判定先")
     t.send("\x1b[C")
     t.expect("未保存")
     t.send("s")
-    t.expect("変更の確認")
-    t.send("\r")
-    t.expect("確認してください")
-    t.send("y")
-    t.expect("新規ファイル")
+    t.expect("dcl-policy.json")
+    t.expect("原稿の送信はありません")
     t.send("review.json\r")
     out = finish(t)
     assert "policy_sha256" in out
@@ -74,9 +89,7 @@ with tempfile.TemporaryDirectory() as root:
     t.send("u")
     t.expect("取り消しました")
     t.send("s")
-    t.expect("変更の確認")
-    t.send("\r")
-    t.expect("新規ファイル")
+    t.expect("設定を保存")
     t.send("\r")
     finish(t)
     policy=work/"dcl-policy.json"
@@ -87,12 +100,11 @@ with tempfile.TemporaryDirectory() as root:
     t = spawn("--policy",str(policy))
     t.expect("判定先")
     t.send("s")
-    t.expect("変更の確認")
-    t.send("\r")
-    t.expect("新規ファイル")
-    t.send("\r")
-    t.expect("file exists")
-    t.send("copy.json\r")
+    t.expect("設定を保存")
+    t.expect("dcl-policy-2.json")
+    t.send("dcl-policy.json\r")
+    t.expect("同名ファイル")
+    t.send("\x15copy\r")
     finish(t)
     assert data==policy.read_bytes()==(work/"copy.json").read_bytes()
 
@@ -114,7 +126,7 @@ with tempfile.TemporaryDirectory() as root:
     t.expect("未保存")
     t.send("q")
     t.expect("破棄して終了")
-    t.send("y")
+    t.send("jj\r")
     finish(t)
     assert sorted(i.name for i in work.glob("*.json"))==["copy.json","dcl-policy.json","report.json","review.json"]
     # Only a synthetic environment variable is inspected. No keychain call.
@@ -128,6 +140,19 @@ with tempfile.TemporaryDirectory() as root:
     assert env["DCL_JEV_API_KEY"] not in t.before
     t.send("q")
     t.expect("破棄して終了")
-    t.send("y")
+    t.send("jj\r")
     finish(t)
-print("Success: 10 terminal sessions including resize, cloud confirmation, undo, save conflict, report jump, discard and credential status.")
+    # An empty answer cancels before any key lookup or request.
+    for filename in ["a.txt","b.txt"]:
+        (work/filename).write_text("private-example-body")
+    t=pexpect.spawn(binary,["a.txt","b.txt","--provider","openai","--allow-cloud"],env=env,cwd=root,encoding="utf-8",timeout=8)
+    t.expect("OpenAI")
+    t.expect("a.txt")
+    t.expect("b.txt")
+    t.expect("Enter で中止")
+    t.send("\r")
+    t.expect("送信を中止")
+    t.expect(pexpect.EOF)
+    t.close()
+    assert t.exitstatus==2
+print("Success: 12 terminal sessions including resize, local policy save, undo, save conflict, report jump, discard and credential status.")

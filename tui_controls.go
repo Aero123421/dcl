@@ -1,11 +1,12 @@
 package main
 
 import (
-	"errors"
 	"fmt"
-	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 )
@@ -30,40 +31,37 @@ func (m *tuiEditor) settings() []tuiControl {
 	pm := []string{d.Model}
 	detail := tr("送信先  ", "Destination  ") + decisionEndpoint(d.Provider)
 	hint := tr("原稿と質問を送信するには --allow-cloud が必要です。", "Use --allow-cloud to send drafts and questions.")
-	state := m.keyStates[d.Provider]
-	if state == "" {
-		state = tr("未確認", "Unchecked")
-	}
+	state := m.keyState(d.Provider)
 	switch d.Provider {
 	case "local":
 		pm = m.models
 		hint = tr("端末内で検査します。クラウド送信はありません。", "Runs on this device. No cloud requests.")
 		if d.Model == "builtin" {
-			hint = tr("端末内で定型ルールを検査します。スコアは規則の強さです。", "On-device rules. Scores measure match strength.")
+			hint = tr("この端末で検査します。判定先を変えるには Enter を押してください。", "Runs on this device. Press Enter to choose another provider.")
 		}
 		detail = tr("モデルの追加  dcl model install laya", "Add a model with dcl model install laya")
-		state = tr("不要", "None")
+		state = tr("不要  ·  他のキーを管理", "Not needed  ·  Manage keys")
 	case "ollama":
 		pm = tuiOllamaModels
 		hint = tr("互換モード。端末上の Ollama に原稿と質問を送ります。", "Compatibility mode. Sends text and questions to local Ollama.")
-		state = tr("不要", "None")
+		state = tr("不要  ·  他のキーを管理", "Not needed  ·  Manage keys")
 	case "jev":
 		pm = []string{"jev-latest", "jev-1.14.0"}
 	}
-	provider := tuiField(tr("判定", "Decision"), tr("判定先", "Provider"), "provider", d.Provider, b.Provider, ids, hint, detail)
+	provider := tuiField(tr("接続", "Connection"), tr("判定先", "Provider"), "provider", d.Provider, b.Provider, ids, hint, detail)
 	provider.Values = slices.Clone(ids)
 	for i, id := range ids {
 		provider.Values[i] = tuiLabel(id)
 	}
 	provider.Previous = tuiLabel(b.Provider)
-	model := tuiField(tr("判定", "Decision"), tr("モデル", "Model"), "model", d.Model, b.Model, pm, hint, detail)
+	model := tuiField(tr("接続", "Connection"), tr("モデル", "Model"), "model", d.Model, b.Model, pm, hint, detail)
 	if d.ModelDigest != "" {
 		model.Detail = tr("固定  sha256:", "Pin  sha256:") + d.ModelDigest[:12] + "..."
 	}
-	keys := tuiField(tr("判定", "Decision"), tr("API キー", "API key"), "keys", state, state, []string{state}, tr("Enter で状態確認・登録・削除。登録・削除は即時反映です。", "Enter for status, save or delete. Changes are immediate."), tr("キーをポリシーに保存しません。", "Keys are excluded from the policy."))
+	keys := tuiField(tr("接続", "Connection"), tr("API キー", "API key"), "keys", state, state, []string{state}, "", "")
 	if !isCloud(d) {
 		keys.Hint = tr("この判定先に API キーは不要です。", "No key is required for this provider.")
-		keys.Detail = tr("クラウドのキーを設定するには判定先を変更します。", "Choose a cloud provider to set up a key.")
+		keys.Detail = tr("Enter で OpenAI・Google・Jev のキーを管理できます。", "Enter to manage OpenAI, Google and Jev keys.")
 	}
 	fmtVal := func(v string) string {
 		if v == "" {
@@ -71,13 +69,44 @@ func (m *tuiEditor) settings() []tuiControl {
 		}
 		return v
 	}
-	return []tuiControl{
+	if isCloud(d) {
+		keys.Hint = tr("Enter で状態を確認・更新・削除。a で全サービスを開きます。", "Enter for status, update or removal. Press a for all providers.")
+		keys.Detail = vaultName() + "  /  " + authVar(d.Provider) + tr(" が優先", " takes precedence")
+		provider.Hint = tr("クラウド判定には API キーと --allow-cloud が必要です。", "Cloud checks require an API key and --allow-cloud.")
+	}
+	if d.Provider == "local" && d.Model == "builtin" {
+		model.Values = slices.Clone(model.options)
+		model.Values[model.Value] = tr("builtin  ·  組み込み", "builtin  ·  Built-in")
+		model.Hint = tr("定型表現を検査します。独自の質問にはモデルを追加してください。", "Checks common phrases. Install a model to use custom questions.")
+		model.Detail = "dcl model install laya"
+	}
+	rows := []tuiControl{
 		provider, model, keys,
 		tuiField(tr("入力", "Input"), tr("プリセット", "Preset"), "preset", d.Preset.Name, b.Preset.Name, m.presets, tr("Enter または p でプリセットを選択します。", "Enter or p to choose a preset."), tr("1 キーで各ルールを編集できます。", "Press 1 to edit rules.")),
 		tuiField(tr("入力", "Input"), tr("入力形式", "Format"), "format", fmtVal(d.Format), fmtVal(b.Format), []string{"auto", "markdown", "plain"}, tr("auto と markdown は引用やコードを除外。plain は本文として扱います。", "Auto and Markdown skip quotes and code. Plain includes both."), ""),
-		tuiField(tr("実行上限", "Limits"), tr("リクエスト数", "Requests"), "requests", strconv.Itoa(d.MaxRequests), strconv.Itoa(b.MaxRequests), tuiNumValues(d.MaxRequests, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, requestLimit), tr("1 回の検査のリクエスト上限。超過時は送信前に停止します。", "Maximum requests per check. Stops before sending if exceeded."), ""),
-		tuiField(tr("実行上限", "Limits"), tr("質問数", "Questions"), "questions", strconv.Itoa(d.MaxQuestions), strconv.Itoa(b.MaxQuestions), tuiNumValues(d.MaxQuestions, 48, 96, 192, 384, 768, 1024, 2048, 4096, 8192, 16384, 32768, questionLimit), tr("1 回の検査の質問数の上限。40 文を 3 項目で検査すると 120 問です。", "Maximum questions per check. 40 sentences × 3 rules = 120."), ""),
 	}
+	format := &rows[4]
+	format.Values = []string{tr("自動", "Automatic"), "Markdown", tr("プレーンテキスト", "Plain text")}
+	summary := fmt.Sprintf(tr("%d 問  ·  %d リクエスト", "%d questions  ·  %d requests"), d.MaxQuestions, d.MaxRequests)
+	more := tuiField(tr("詳細", "Advanced"), tr("実行上限", "Limits"), "expand", summary, summary, []string{summary}, tr("Enter で質問数とリクエスト数の上限を調整できます。", "Press Enter to adjust question and request limits."), tr("実行前に上限を確認します。", "Limits are checked before execution."))
+	more.Changed = d.MaxQuestions != b.MaxQuestions || d.MaxRequests != b.MaxRequests
+	if m.expanded {
+		more.Hint = tr("Enter で詳細を閉じます。", "Enter to collapse limits.")
+		more.Values = []string{tr("閉じる", "Collapse")}
+	}
+	rows = append(rows, more)
+	if m.expanded {
+		rows = append(rows,
+			tuiField(tr("詳細", "Advanced"), tr("リクエスト数", "Requests"), "requests", strconv.Itoa(d.MaxRequests), strconv.Itoa(b.MaxRequests), tuiNumValues(d.MaxRequests, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, requestLimit), tr("1 回の検査のリクエスト上限。超過時は送信前に停止します。", "Maximum requests per check. Stops before sending if exceeded."), ""),
+			tuiField(tr("詳細", "Advanced"), tr("質問数", "Questions"), "questions", strconv.Itoa(d.MaxQuestions), strconv.Itoa(b.MaxQuestions), tuiNumValues(d.MaxQuestions, 48, 96, 192, 384, 768, 1024, 2048, 4096, 8192, 16384, 32768, questionLimit), tr("1 回の検査の質問数の上限。40 文を 3 項目で検査すると 120 問です。", "Maximum questions per check. 40 sentences × 3 rules = 120."), ""),
+		)
+	}
+	save := tuiField("", tr("設定を保存", "Save policy"), "save", "s", "s", []string{"s"}, tr("変更を確認して、検査用の設定を新しいファイルに保存します。", "Review your settings and save a new policy file."), tr("API キーは含まれません。", "API keys stay in the OS vault."))
+	rows = append(rows, save)
+	for i := range rows {
+		rows[i].Kind = rows[i].kind
+	}
+	return rows
 }
 
 func (m *tuiEditor) controls() []tuiControl {
@@ -186,7 +215,7 @@ func (m *tuiEditor) change(c tuiControl, idx int) {
 }
 
 func (m *tuiEditor) snapshot() paintView {
-	v := paintView{Width: m.width, Height: m.height, Tab: m.tab, Index: m.pos[m.tab], Light: m.light, NoColor: m.plain, Active: m.base.Preset.Name, Provider: tuiLabel(m.base.Provider), Status: m.status, Changes: len(m.changes())}
+	v := paintView{Width: m.width, Height: m.height, Tab: m.tab, Index: m.pos[m.tab], Light: m.light, NoColor: m.plain, Active: m.draft.Preset.Name, Provider: tuiLabel(m.draft.Provider), Editing: true, Status: m.status, Changes: len(m.changes())}
 	for _, r := range m.controls() {
 		v.Rows = append(v.Rows, r.paintRow)
 	}
@@ -197,6 +226,18 @@ func (m *tuiEditor) snapshot() paintView {
 	help := paintKey{"?", tr("ヘルプ", "Help")}
 	back := paintKey{"esc", tr("戻る", "Back")}
 	v.Keys = []paintKey{move, edit, {"enter", tr("開く", "Open")}, save, undo, help}
+	if m.tab == tabSettings {
+		v.Keys = []paintKey{move, {"enter", tr("選択", "Select")}, {"a", tr("API キー", "API keys")}, save, {"q", tr("終了", "Quit")}, help}
+		if m.width < 72 {
+			v.Keys = v.Keys[1:5]
+		}
+		if m.width < 48 {
+			v.Keys = v.Keys[:3]
+		}
+		if v.Status == "" && m.height >= 16 {
+			v.Status = tr("←→ 変更   u 取り消し   Tab 画面切替", "←→ Change   u Undo   Tab Switch view")
+		}
+	}
 	if m.tab == tabRules {
 		v.Keys = []paintKey{move, edit, {"/", tr("絞り込み", "Filter")}, {"p", tr("プリセット", "Preset")}, save, help}
 		if m.filter != "" && v.Status == "" {
@@ -220,19 +261,31 @@ func (m *tuiEditor) snapshot() paintView {
 		v.Keys = []paintKey{move, {"enter", tr("確定", "Confirm")}, back}
 		switch m.modal {
 		case "review":
-			if m.cloudsChanged() {
-				v.Keys = []paintKey{move, {"y", tr("保存へ", "Save as")}, back}
-			} else {
-				v.Keys = []paintKey{move, {"enter", tr("保存へ", "Save as")}, back}
-			}
+			v.Keys = []paintKey{{"enter", tr("保存", "Save")}, {"↑↓", tr("変更点", "Changes")}, {"ctrl+u", tr("消去", "Clear")}, back}
 		case "help":
 			v.Keys = []paintKey{move, back}
 		case "quit":
-			v.Keys = []paintKey{{"y", tr("破棄して終了", "Discard and quit")}, save, back}
+			v.Keys = []paintKey{move, {"enter", tr("選択", "Select")}, save, back}
 		case "delete":
-			v.Keys = []paintKey{{"y", tr("削除", "Delete")}, back}
-		case "input":
-			v.Keys = []paintKey{{"enter", tr("保存", "Save")}, {"ctrl+u", tr("消去", "Clear")}, back}
+			v.Keys = []paintKey{move, {"enter", tr("選択", "Select")}, back}
+		case "providers":
+			v.Keys = []paintKey{move, {"enter", tr("登録", "Save")}, {"c", tr("状態を確認", "Status")}, {"d", tr("削除", "Delete")}, back}
+			if m.width < 64 {
+				v.Keys = []paintKey{{"enter", tr("登録", "Save")}, {"c", tr("確認", "Check")}, {"d", tr("削除", "Delete")}, back}
+			}
+		case "secret":
+			v.Keys = []paintKey{{"enter", tr("キーを保存", "Save key")}, {"ctrl+u", tr("消去", "Clear")}, back}
+		case "keyResult":
+			v.Keys = []paintKey{{"enter", tr("設定へ", "Settings")}, {"a", tr("キー管理", "API keys")}, {"q", tr("終了", "Quit")}}
+			if m.offerProvider() {
+				v.Keys = append([]paintKey{{"p", tr("判定先にする", "Select provider")}}, v.Keys...)
+			}
+			if m.keys.failed {
+				v.Keys = append([]paintKey{{"r", tr("再入力", "Retry")}, {"c", tr("確認", "Status")}}, v.Keys...)
+			}
+		case "busy":
+			v.Keys = nil
+
 		}
 	}
 	return v
@@ -246,6 +299,7 @@ func editorHelp() []string {
 		tr("enter         候補一覧から選択", "enter         Choose from list"),
 		tr("/             ルールを絞り込み", "/             Filter rules"),
 		tr("f             ログの要修正を絞り込み", "f             Toggle flagged results"),
+		tr("a             API キーを管理", "a             Manage API keys"),
 		tr("p             プリセットを変更", "p             Change preset"),
 		tr("u             直前の変更を取り消し", "u             Undo last change"),
 		tr("s             保存内容の確認", "s             Review changes"),
@@ -259,10 +313,8 @@ func editorHelp() []string {
 func (m *tuiEditor) overlay() paintOverlay {
 	a := paintOverlay{Index: m.index}
 	switch m.modal {
-	case "busy":
-		a.Title = tr("認証手続き中", "Credentials")
-		a.Index = -1
-		a.Lines = []string{tr("端末の指示に従ってください。", "Follow the terminal instructions.")}
+	case "busy", "auth", "providers", "secret", "delete", "keyResult":
+		return m.credentialOverlay()
 	case "help":
 		a.Title = tr("キー操作", "Shortcuts")
 		a.Lines = editorHelp()
@@ -273,32 +325,31 @@ func (m *tuiEditor) overlay() paintOverlay {
 		r := m.controls()[m.pos[m.tab]]
 		a.Title = r.Label
 		a.Lines = r.Values
+		if r.kind == "provider" {
+			a.Lines = []string{tr("ローカル    この端末で実行", "Local      Run on this device"), "Jev        jev-latest", "OpenAI     gpt-6-luna", "Google     gemini-decision-1", "Ollama     localhost"}
+			a.Note = tr("判定先の選択だけでは原稿を送信しません。", "Selecting a provider sends no text.")
+		}
 	case "quit":
 		a.Title = tr("未保存の変更があります", "Unsaved changes")
-		a.Lines = []string{tr("変更を破棄して終了しますか？", "Discard changes and quit?")}
-		a.Index = -1
-	case "delete":
-		a.Title = tr("保存済みキーの削除", "Delete saved key")
-		a.Lines = []string{tuiLabel(m.draft.Provider) + tr(" のキーを今すぐ削除しますか？", ": delete key now?")}
-		a.Index = -1
-	case "auth":
-		a.Title = tuiLabel(m.draft.Provider) + tr(" の API キー", " API key")
-		a.Lines = []string{tr("状態を確認", "Check status"), tr("登録・更新", "Save or update"), tr("保存済みキーを削除", "Delete saved key")}
-		a.Note = tr("登録・削除は即時反映されます。", "Changes take effect immediately.")
+		a.Lines = []string{tr("編集を続ける", "Continue editing"), tr("保存して終了", "Save and quit"), tr("破棄して終了", "Discard and quit")}
+		a.Note = tr("保存済みの API キーは変わりません。", "Saved API keys stay unchanged.")
 	case "review":
-		a.Lines = m.changes()
-		a.Title = fmt.Sprintf(tr("変更の確認 (%d 件)", "Review changes (%d)"), len(a.Lines))
-		if len(a.Lines) == 0 {
-			a.Lines = []string{tr("現在の設定を新しいファイルに保存します。", "Save current settings to a new file.")}
+		changes := m.changes()
+		a.Title = tr("設定を保存", "Save policy") + "  ·  " + tuiLabel(m.draft.Provider) + " / " + m.draft.Model
+		field := m.filename + "▏"
+		if m.filename == "" {
+			field = m.suggested + tr("  (入力で変更)", "  (type to rename)")
 		}
-		a.Note = tr("本文は送信しません。", "No text will be sent.")
-		if m.cloudsChanged() {
-			a.Note = tr("クラウドへの変更は y で確認。本文は送信しません。", "Press y to confirm cloud settings. No text will be sent.")
+		a.Lines = []string{field, tr("保存先  ", "Folder  ") + m.folder}
+		if isCloud(m.draft) {
+			a.Lines = append(a.Lines, tr("API キー  ", "API key  ")+m.keyState(m.draft.Provider))
 		}
-	case "input":
-		a.Title = tr("新規ファイルに保存", "Save as")
-		a.Lines = []string{m.filename + "_"}
-		a.Note = tr("空欄は dcl-policy.json。既存のファイルは上書きしません。", "Default dcl-policy.json. Existing files are preserved.")
+		if len(changes) > 0 {
+			a.Lines = append(a.Lines, fmt.Sprintf(tr("変更点  %d 件", "Changes  %d"), len(changes)))
+			a.Lines = append(a.Lines, changes...)
+		}
+		a.Note = tr("Enter で設定ファイルだけを保存。原稿の送信はありません。", "Enter saves the policy locally. No draft will be sent.")
+
 	}
 	return a
 }
@@ -323,6 +374,9 @@ func (m *tuiEditor) review() {
 	}
 	m.index = 0
 	m.modal = "review"
+	m.filename = ""
+	m.suggested = nextPolicyName(m.dir)
+	m.folder, _ = filepath.Abs(m.dir)
 }
 func (m *tuiEditor) openPreset() {
 	m.modal = "preset"
@@ -351,11 +405,18 @@ func (m *tuiEditor) key(k, txt string) tea.Cmd {
 		return nil
 	}
 	m.status = ""
+	if m.modal == "secret" {
+		if (m.width < 40 || m.height < 10) && k != "esc" && k != "ctrl+c" {
+			return nil
+		}
+		return m.secretKey(k, txt)
+	}
 	if k == "ctrl+c" {
 		if m.modal == "quit" || len(m.changes()) == 0 {
 			return tea.Quit
 		}
 		m.typing = false
+		m.index = 0
 		m.modal = "quit"
 		return nil
 	}
@@ -364,6 +425,7 @@ func (m *tuiEditor) key(k, txt string) tea.Cmd {
 			if len(m.changes()) == 0 || m.modal == "quit" {
 				return tea.Quit
 			}
+			m.index = 0
 			m.modal = "quit"
 			m.typing = false
 			return nil
@@ -395,7 +457,10 @@ func (m *tuiEditor) key(k, txt string) tea.Cmd {
 		if len(m.changes()) == 0 {
 			return tea.Quit
 		}
+		m.index = 0
 		m.modal = "quit"
+	case "a":
+		m.openKeys()
 	case "1", "2", "3":
 		m.tab = int(k[0] - '1')
 	case "tab":
@@ -437,6 +502,12 @@ func (m *tuiEditor) key(k, txt string) tea.Cmd {
 		switch k {
 		case "right", "left", "l", "h", "enter":
 			switch r.kind {
+			case "save":
+				if k == "enter" {
+					m.review()
+				}
+			case "expand":
+				m.expanded = k == "right" || k == "l" || k == "enter" && !m.expanded
 			case "log":
 				m.filter = ""
 				m.status = tr("現在のプリセットに同じ ID がありません。", "No matching rule in the current preset.")
@@ -449,12 +520,19 @@ func (m *tuiEditor) key(k, txt string) tea.Cmd {
 					}
 				}
 			case "keys":
+				if k == "enter" && !isCloud(m.draft) {
+					m.openKeys()
+					return nil
+				}
 				if k == "enter" && isCloud(m.draft) {
+					m.keys.target = m.draft.Provider
 					m.modal = "auth"
 					m.index = 0
 				}
 			default:
-				if k == "enter" && n > 0 {
+				if k == "enter" && r.kind == "model" && n == 1 {
+					m.status = tr("この判定先で選べるモデルは1つです。", "Only one model available for this provider.")
+				} else if k == "enter" && n > 0 {
 					m.modal = "choice"
 					m.index = r.Value
 				} else if n > 1 {
@@ -474,21 +552,55 @@ func (m *tuiEditor) key(k, txt string) tea.Cmd {
 }
 
 func (m *tuiEditor) modalKey(k, txt string) tea.Cmd {
-	if k == "esc" {
+	if k == "q" && (m.modal == "providers" || m.modal == "keyResult") {
 		m.modal = ""
+		return m.key("q", "")
+	}
+	if k == "esc" {
+		if m.modal == "delete" && !m.keysFromPicker {
+			m.modal = ""
+			return nil
+		}
+		if m.modal == "delete" || m.modal == "keyResult" {
+			m.openKeys()
+			m.index = max(0, slices.Index(keyProviders, m.keys.target))
+		} else {
+			m.modal = ""
+		}
 		return nil
 	}
-	if m.modal == "input" {
-		if k != "enter" {
+	if m.modal == "review" {
+		switch k {
+		case "down", "up", "pgup", "pgdown", "home", "end":
+			m.index = tuiMove(k, m.index, len(m.overlay().Lines))
+			return nil
+		case "enter":
+		default:
+			m.index = 0
 			m.filename = tuiInput(m.filename, k, txt, 80)
 			return nil
 		}
 		name := m.filename
 		if name == "" {
-			name = "dcl-policy.json"
+			name = m.suggested
+		}
+		if !strings.HasSuffix(name, ".json") {
+			name += ".json"
 		}
 		if err := tuiSave(m.dir, name, m.draft); err != nil {
+			m.index = 0
 			m.status = err.Error()
+			if !english {
+				switch {
+				case strings.HasPrefix(err.Error(), "file exists"):
+					m.status = "同名ファイルがあります。別の名前を入力してください。"
+				case !tuiFilename.MatchString(name):
+					m.status = "英数字から始め、英数字・ドット・ハイフン・下線を使ってください。"
+				default:
+					m.status = "保存できません。フォルダの書き込み権限を確認してください。"
+				}
+			}
+			m.suggested = nextPolicyName(m.dir)
 			return nil
 		}
 		m.saved = name
@@ -499,19 +611,15 @@ func (m *tuiEditor) modalKey(k, txt string) tea.Cmd {
 		m.index = tuiMove(k, min(m.index, len(a.Lines)-1), len(a.Lines))
 	}
 	switch m.modal {
-	case "review":
-		if k == "y" && m.cloudsChanged() || k == "enter" && !m.cloudsChanged() {
-			m.modal = "input"
-			m.index = 0
-			m.filename = ""
-		} else if k == "enter" {
-			m.status = tr("クラウドへの変更は y で確認してください。", "Press y to confirm cloud settings.")
-		}
 	case "quit":
-		if k == "y" {
+		if k == "enter" && m.index == 0 {
+			m.modal = ""
+			return nil
+		}
+		if k == "enter" && m.index == 2 {
 			return tea.Quit
 		}
-		if k == "s" {
+		if k == "s" || k == "enter" && m.index == 1 {
 			m.review()
 		}
 	case "preset":
@@ -524,16 +632,59 @@ func (m *tuiEditor) modalKey(k, txt string) tea.Cmd {
 			m.modal = ""
 			m.change(m.controls()[m.pos[m.tab]], m.index)
 		}
+	case "providers":
+		m.keys.target = keyProviders[m.index]
+		switch k {
+		case "enter":
+			m.enterKey(m.keys.target)
+		case "c":
+			return m.authOp("status")
+		case "d":
+			m.keysFromPicker = true
+			m.index = 0
+			m.modal = "delete"
+		}
+	case "keyResult":
+		if k == "c" {
+			return m.authOp("status")
+		}
+		if k == "r" && m.keys.failed {
+			m.enterKey(m.keys.target)
+		}
+		if k == "p" && m.offerProvider() {
+			m.modal = ""
+			m.tab = tabSettings
+			m.pos[tabSettings] = 0
+			m.chooseProvider(m.keys.target, defaultModel(m.keys.target))
+			m.status = tr("判定先を選びました。s で設定を保存します。", "Provider selected. Press s to save your policy.")
+		}
+		if k == "enter" {
+			m.tab = tabSettings
+			m.pos[tabSettings] = 0
+			m.modal = ""
+		}
+		if k == "a" {
+			m.openKeys()
+		}
 	case "auth":
 		if k == "enter" {
 			if m.index == 2 {
+				m.keysFromPicker = false
+				m.index = 0
 				m.modal = "delete"
 				return nil
 			}
-			return m.authOp([]string{"status", "login"}[m.index])
+			if m.index == 1 {
+				m.enterKey(m.keys.target)
+				return nil
+			}
+			return m.authOp("status")
 		}
 	case "delete":
-		if k == "y" {
+		if k == "enter" && m.index == 0 {
+			return m.modalKey("esc", "")
+		}
+		if k == "enter" && m.index == 1 {
 			return m.authOp("logout")
 		}
 	case "help":
@@ -545,44 +696,15 @@ func (m *tuiEditor) modalKey(k, txt string) tea.Cmd {
 	return nil
 }
 
-// Release raw input before the no-echo prompt. Never put credentials, command
-// output, or platform errors in the editor model or its JSON output.
-type tuiAuthOp struct{ provider, action, state string }
-type tuiAuthResult struct {
-	provider, state, status string
-	cancelled               bool
-}
-
-func (*tuiAuthOp) SetStdin(io.Reader)  {}
-func (*tuiAuthOp) SetStdout(io.Writer) {}
-func (*tuiAuthOp) SetStderr(io.Writer) {}
-func (a *tuiAuthOp) Run() error {
-	c := nativeCredentials()
-	if a.action == "status" {
-		status := c.status(a.provider)
-		a.state = map[string]string{"missing": tr("未登録", "Missing"), "stored": tr("登録済み", "Saved"), "environment": tr("環境変数", "Environment"), "invalid_environment": tr("環境変数が無効", "Invalid environment key"), "invalid_stored_value": tr("保存値が無効", "Invalid saved key"), "unavailable": tr("保管庫を確認できません", "Vault unavailable")}[status["state"].(string)]
-		return nil
-	}
-	_, e := c.command([]string{a.action, a.provider})
-	if e != nil {
-		return e
-	}
-	a.state = tr("登録済み", "Saved")
-	if a.action == "logout" {
-		a.state = tr("未登録", "Missing")
-	}
-	if _, set := c.lookupEnv(authVar(a.provider)); set {
-		a.state = tr("環境変数が優先", "Environment overrides stored key")
-	}
-	return nil
-}
-func (m *tuiEditor) authOp(action string) tea.Cmd {
-	op := &tuiAuthOp{provider: m.draft.Provider, action: action}
-	m.modal = "busy"
-	return tea.Exec(op, func(e error) tea.Msg {
-		if e != nil {
-			return tuiAuthResult{op.provider, tr("未確認", "Unchecked"), tr("認証操作に失敗しました。AUTH.md を確認してください。", "Credential operation failed. See AUTH.md."), errors.Is(e, errAuthCancelled)}
+// Suggest a free name without ever replacing an existing policy. tuiSave
+// still publishes exclusively if another process wins the race.
+func nextPolicyName(dir string) string {
+	name := "dcl-policy.json"
+	for n := 2; n <= 1000; n++ {
+		if _, err := os.Lstat(filepath.Join(dir, name)); err != nil {
+			return name
 		}
-		return tuiAuthResult{op.provider, op.state, tuiLabel(op.provider) + "   " + op.state, false}
-	})
+		name = fmt.Sprintf("dcl-policy-%d.json", n)
+	}
+	return name
 }

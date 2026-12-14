@@ -12,6 +12,7 @@ import (
 // paintView is a snapshot. Drawing it must not modify the editor's state or
 // perform I/O. Strings may have come from a user-defined preset or a report.
 type paintView struct {
+	Editing                   bool
 	Width, Height, Tab, Index int
 	Light, NoColor            bool
 	Active, Provider, Status  string
@@ -22,6 +23,7 @@ type paintView struct {
 }
 
 type paintRow struct {
+	Kind                       string
 	Group, Label, Hint, Detail string
 	Values                     []string
 	Value                      int
@@ -78,6 +80,8 @@ func pWrap(s string, w int) []string {
 func pIndex(i, n int) int { return max(0, min(i, n-1)) }
 
 type screenPaint struct {
+	hit                                                                                   *screenHit
+	bottom                                                                                int
 	mono                                                                                  bool
 	main, muted, edge, title, accent, change, warning, brand, key, info, ok, warn, danger lipgloss.Style
 	panel, selected, status                                                               lipgloss.Style
@@ -159,6 +163,16 @@ func (p screenPaint) header(v paintView, wide bool) []string {
 	}
 	tabbar := strings.Join(tabs, " ")
 	left := " " + p.pill(p.brand, "dcl")
+	if p.hit != nil {
+		x, y := 1, 1
+		if wide {
+			x, y = pWidth(left)+2, 0
+		}
+		for i, tab := range tabs {
+			p.hit.zone(x, y, pWidth(tab), "tab", i)
+			x += pWidth(tab) + 1
+		}
+	}
 	if wide {
 		left += "  " + tabbar
 	}
@@ -180,7 +194,11 @@ func (p screenPaint) header(v paintView, wide bool) []string {
 	}
 	badge := p.pill(tone, pClip(id, avail-2))
 	if pWidth(badge)+7 <= avail {
-		badge = p.muted.Render(tr("適用中 ", "Active ")) + badge
+		caption := tr("適用中 ", "Active ")
+		if v.Editing {
+			caption = tr("選択中 ", "Selected ")
+		}
+		badge = p.muted.Render(caption) + badge
 	}
 	right = badge + right
 	if n := w - pWidth(left) - pWidth(right) - 6; n >= 5 && v.Active != "" {
@@ -205,6 +223,13 @@ func (p screenPaint) footer(keys []paintKey, w int) string {
 		}
 		line := " " + strings.Join(labels, strings.Repeat(" ", mode))
 		if pWidth(line) <= w || mode == 0 {
+			if p.hit != nil {
+				x := 1
+				for i, t := range labels {
+					p.hit.zone(x, p.bottom, pWidth(t), keys[i].Key, 0)
+					x += pWidth(t) + mode
+				}
+			}
 			return pClip(line, w)
 		}
 	}
@@ -268,6 +293,9 @@ func (p screenPaint) choices(r paintRow, w int, log bool) string {
 	return best
 }
 func (p screenPaint) row(r paintRow, w int, focus, log bool) string {
+	if r.Kind != "" {
+		return p.settingRow(r, w, focus)
+	}
 	label := paintClean(r.Label)
 	marker := "  "
 	title := p.main
@@ -315,6 +343,9 @@ func (p screenPaint) list(v paintView, w, h int) []string {
 			}
 			lines = append(lines, line{row: -1, heading: r.Group})
 		}
+		if r.Kind == "save" && spaced {
+			lines = append(lines, line{row: -1})
+		}
 		if v.Index == i {
 			at = len(lines)
 		}
@@ -329,9 +360,16 @@ func (p screenPaint) list(v paintView, w, h int) []string {
 	for i, ln := range lines[start:min(len(lines), start+h)] {
 		switch {
 		case ln.row >= 0:
+			if p.hit != nil {
+				p.hit.zone(1, p.hit.bodyTop+i, w, "row", ln.row)
+			}
 			view[i] = p.row(v.Rows[ln.row], w, ln.row == v.Index, v.Tab == 1)
 		case ln.heading != "":
 			title := "  " + pClip(paintClean(ln.heading), w-4) + " "
+			if v.Editing && v.Tab == tabSettings {
+				view[i] = p.accent.Render(title) + p.divider(w-pWidth(title))
+				continue
+			}
 			view[i] = p.muted.Bold(!p.mono).Render(title) + p.divider(w-pWidth(title))
 		}
 	}
@@ -447,6 +485,7 @@ func (p screenPaint) overlay(o paintOverlay, w, h int) []string {
 	type line struct {
 		text   string
 		active bool
+		item   int
 	}
 	var lines []line
 	first, last := 0, 0
@@ -460,7 +499,7 @@ func (p screenPaint) overlay(o paintOverlay, w, h int) []string {
 			first, last = len(lines), len(lines)+len(wrap)-1
 		}
 		for _, t := range wrap {
-			lines = append(lines, line{t, active})
+			lines = append(lines, line{t, active, i})
 		}
 	}
 	// Keep short confirmation keys together with the Japanese action, even
@@ -515,6 +554,12 @@ func (p screenPaint) overlay(o paintOverlay, w, h int) []string {
 		content = append(content, p.change.Render(" "+t))
 	}
 	card := p.box(content, width, min(h, len(content)+2), p.status)
+	if p.hit != nil {
+		top := p.hit.bodyTop + (h-len(card))/2 + 2 + 2*pad
+		for i, l := range lines[start:end] {
+			p.hit.zone(2+(w-width)/2, top+i, width-2, "item", l.item)
+		}
+	}
 	rows := make([]string, h)
 	for i, t := range card {
 		rows[(h-len(card))/2+i] = strings.Repeat(" ", (w-width)/2) + t
@@ -522,7 +567,8 @@ func (p screenPaint) overlay(o paintOverlay, w, h int) []string {
 	return rows
 }
 
-func paintTUI(v paintView) string {
+func paintTUI(v paintView) string { return renderTUI(v, nil) }
+func renderTUI(v paintView, hit *screenHit) string {
 	// Do not allocate an unbounded grid if the TTY reports absurd dimensions.
 	w, h := min(v.Width, 512), min(v.Height, 200)
 	if w <= 0 || h <= 0 {
@@ -534,8 +580,12 @@ func paintTUI(v paintView) string {
 	v.Width = w
 	v.Index = pIndex(v.Index, len(v.Rows))
 	p := newScreenPaint(v)
+	p.hit, p.bottom = hit, h-1
 	wide := w >= 110 && h >= 19
 	lines := p.header(v, wide)
+	if hit != nil {
+		hit.bodyTop = len(lines)
+	}
 	bodyH := h - len(lines) - 2
 	var body []string
 	if v.Overlay != nil {
@@ -561,4 +611,43 @@ func paintTUI(v paintView) string {
 		lines[i] = pClip(l, w)
 	}
 	return strings.Join(lines, "\n")
+}
+
+func (p screenPaint) settingRow(r paintRow, w int, focus bool) string {
+	marker := "   "
+	if focus {
+		marker = " " + p.accent.Render(p.marker) + " "
+	}
+	label := p.main
+	if focus {
+		label = p.title
+	}
+	prefix := min(22, max(13, w/3))
+	value := paintClean(r.Values[pIndex(r.Value, len(r.Values))])
+	hint := "  › "
+	if r.Kind == "model" && len(r.Values) == 1 {
+		hint = "    "
+	}
+	if r.Kind == "save" {
+		text := p.pill(p.info, paintClean(r.Label)) + "  " + p.muted.Render(tr("s  変更を確認", "s  Review changes"))
+		if focus {
+			return p.fill(p.selected, pPad(marker+text, w))
+		}
+		return marker + text
+	}
+	if r.Changed {
+		hint = p.change.Render(" *  ")
+	}
+	space := max(1, w-prefix-3-pWidth(hint))
+	v := pClip(value, space)
+	if focus {
+		v = p.accent.Render(v)
+	} else {
+		v = p.main.Render(v)
+	}
+	row := marker + label.Render(pPad(paintClean(r.Label), prefix)) + pPad(v, space) + p.muted.Render(hint)
+	if focus {
+		return p.fill(p.selected, row)
+	}
+	return row
 }

@@ -36,7 +36,7 @@ func TestTUIFullSaveAndUndo(t *testing.T) {
 	if m.draft.Preset.Checks[0].Threshold != .85 || action(m.draft.Preset.Checks[0]) != "warn" || len(m.changes()) != 2 || m.base.fingerprint() != p {
 		t.Fatalf("changes %v", m.changes())
 	}
-	editPress(m, "u", "u", "3", "right", "s", "enter")
+	editPress(m, "u", "u", "3", "right", "s")
 	if m.modal != "review" || m.draft.Provider != "jev" || !m.cloudsChanged() {
 		t.Fatal(m.modal)
 	}
@@ -44,8 +44,8 @@ func TestTUIFullSaveAndUndo(t *testing.T) {
 	if m.draft.fingerprint() != p {
 		t.Fatal("undo lost pin")
 	}
-	editPress(m, "right", "s", "y")
-	if m.modal != "input" {
+	editPress(m, "right", "s")
+	if m.modal != "review" {
 		t.Fatal(m.modal)
 	}
 	editPress(m, "enter")
@@ -85,10 +85,10 @@ func TestTUICancelAndSmallWindow(t *testing.T) {
 }
 func TestTUIInvalidFilenameAndRecovery(t *testing.T) {
 	m := editorFixture(t)
-	editPress(m, "s", "enter")
+	editPress(m, "s")
 	m.filename = "../x.json"
 	editPress(m, "enter")
-	if m.saved != "" || m.modal != "input" || m.status == "" {
+	if m.saved != "" || m.modal != "review" || m.status == "" {
 		t.Fatal("allowed invalid name")
 	}
 	orig := filepath.Join(m.dir, "dcl-policy.json")
@@ -144,8 +144,8 @@ func TestTUIAuthRequiresExplicitOperation(t *testing.T) {
 		t.Fatal("missing delete confirmation")
 	}
 	editPress(m, "enter")
-	if m.modal != "delete" {
-		t.Fatal("unconfirmed delete")
+	if m.modal != "" {
+		t.Fatal("Enter must cancel by default")
 	}
 	editPress(m, "esc", "enter")
 	cmd := m.key("enter", "")

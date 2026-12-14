@@ -23,7 +23,7 @@ func (h *homeUI) items() []string {
 	if h.page == "files" || h.page == "models" {
 		return h.entries
 	}
-	return []string{tr("ファイルを検査", "Review a file"), tr("テキストを貼り付け", "Paste text"), tr("モデルを管理", "Manage models"), tr("判定基準を作成", "Create a rule"), tr("設定・ルール", "Settings & rules"), tr("サンプルを試す", "Try a sample")}
+	return []string{tr("ファイルを検査", "Review a file"), tr("テキストを貼り付け", "Paste text"), tr("モデルを管理", "Manage models"), tr("判定基準を作成", "Create a rule"), tr("API キーを管理", "Manage API keys"), tr("設定・ルール", "Settings & rules"), tr("サンプルを試す", "Try a sample")}
 }
 
 func fileMatches(name, query string) bool {
@@ -67,6 +67,26 @@ func (h *homeUI) browse() {
 
 func (h *homeUI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch ev := msg.(type) {
+	case tea.MouseWheelMsg:
+		if h.page == "" || h.page == "models" || h.page == "files" {
+			if n := len(h.items()); n > 0 {
+				if ev.Button == tea.MouseWheelDown {
+					h.index = min(n-1, h.index+1)
+				}
+				if ev.Button == tea.MouseWheelUp {
+					h.index = max(0, h.index-1)
+				}
+			}
+		}
+	case tea.MouseClickMsg:
+		if ev.Button == tea.MouseLeft && (h.page == "" || h.page == "models" || h.page == "files") {
+			top, start, end := h.visibleItems()
+			i := ev.Y - top + start
+			if i >= start && i < end && ev.X >= 2 && ev.X < h.width-3 {
+				h.index = i
+				return h.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+			}
+		}
 	case tea.WindowSizeMsg:
 		h.width, h.height = ev.Width, ev.Height
 	case tea.PasteMsg:
@@ -93,6 +113,10 @@ func (h *homeUI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			h.index = 0
 			return h, nil
 		}
+		if h.page == "" && k == "a" {
+			h.page = "keys"
+			return h, tea.Quit
+		}
 		if h.page == "" && k == "l" {
 			english = !english
 			return h, nil
@@ -108,7 +132,7 @@ func (h *homeUI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if k == "enter" || k == "ctrl+s" {
 			switch h.page {
 			case "":
-				h.page = []string{"files", "paste", "models", "rule", "settings", "sample"}[h.index]
+				h.page = []string{"files", "paste", "models", "rule", "keys", "settings", "sample"}[h.index]
 				h.index = 0
 				if h.page == "files" {
 					h.browse()
@@ -121,7 +145,7 @@ func (h *homeUI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 						}
 					}
 				}
-				if h.page == "settings" || h.page == "sample" {
+				if h.page == "keys" || h.page == "settings" || h.page == "sample" {
 					return h, tea.Quit
 				}
 			case "files":
@@ -176,6 +200,15 @@ func (h *homeUI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return h, nil
 }
 
+func (h *homeUI) visibleItems() (top, start, end int) {
+	top = 3
+	if h.page == "files" {
+		top += 3
+	}
+	n := max(1, h.height-top-4)
+	start = max(0, h.index-n+1)
+	return top, start, min(start+n, len(h.items()))
+}
 func (h *homeUI) View() tea.View {
 	w := max(20, h.width-5)
 	lines := []string{"", "  dcl   /   " + cliVersion + "      " + tr("日本語", "English"), ""}
@@ -185,9 +218,8 @@ func (h *homeUI) View() tea.View {
 			lines = append(lines, "  "+paintClean(h.dir), "  / "+paintClean(h.input)+"▏", "")
 		}
 		a := h.items()
-		n := max(1, h.height-len(lines)-4)
-		start := max(0, h.index-n+1)
-		for i := start; i < min(start+n, len(a)); i++ {
+		_, start, end := h.visibleItems()
+		for i := start; i < end; i++ {
 			prefix := "     "
 			if i == h.index {
 				prefix = "  ›  "
@@ -197,7 +229,7 @@ func (h *homeUI) View() tea.View {
 		if h.page == "files" {
 			lines = append(lines, tr("  入力で検索  ← 親フォルダ", "  Type to filter   ← Parent folder"))
 		} else if h.page == "" {
-			lines = append(lines, "", "  l  日本語 / English")
+			lines = append(lines, "", tr("  l  日本語 / English     a  API キー", "  l  日本語 / English     a  API keys"))
 		}
 	case "paste":
 		lines = append(lines, tr("  テキストを貼り付けて Enter で検査", "  Paste your text and press Enter to review"))
@@ -230,6 +262,9 @@ func (h *homeUI) View() tea.View {
 	}
 	v := tea.NewView(strings.Join(lines, "\n"))
 	v.AltScreen = true
+	if mouseEnabled() && (h.page == "" || h.page == "models" || h.page == "files") {
+		v.MouseMode = tea.MouseModeCellMotion
+	}
 	return v
 }
 
@@ -256,6 +291,8 @@ func homeCmd() (int, error) {
 			fmt.Println(tr("指摘数", "Findings"), len(r.Findings))
 		}
 		return n, e
+	case "keys":
+		return 0, tuiCmd([]string{"--keys", "--lang", tr("ja", "en")})
 	case "settings":
 		return 0, tuiCmd([]string{"--lang", tr("ja", "en")})
 	case "models":
